@@ -55,6 +55,8 @@ public class Niggantroller {
     }
 
 
+
+
     public void intakeEpt(int intakeState){
 
         if(this.intakeState == intakeState){
@@ -112,6 +114,10 @@ public class Niggantroller {
             stopperController.setStopper(true);
         }
 
+    }
+
+    public void updateShooterForDistance(double distance) {
+        shooterController.setParametersForDistance(distance);
     }
 
     public void showShooterTelemetry(Telemetry telemetry){

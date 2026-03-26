@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.Kotak.TestOpModes.PartsTest;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
+@Disabled
 @TeleOp(name = "pwmTest", group = "Test")
 public class turretServoTest extends OpMode {
     private asmServoEx axonServo;

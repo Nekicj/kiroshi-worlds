@@ -64,9 +64,10 @@ public class testOp extends OpMode {
     public static double turretAngularComp = 0.7;
     public static double turretLinearComp = 1.5;
     public static double maxLoopHz = 70.0;
-    public static boolean isTelemetry = false;
+    public static boolean isTelemetry = true;
 
-    public static Pose robotPose = new Pose(0, 0, 0);
+    public static Pose robotPose = new Pose(0,0,0);
+    public static Pose resetPose = new Pose(0,0,0);
     public static boolean isAutos = false;
 
     private int counter = 0;
@@ -84,7 +85,6 @@ public class testOp extends OpMode {
         for (LynxModule hub : hubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
-
 //        if (!hubs.isEmpty()) {
 //            bulkHub = hubs.get(0);
 //        }
@@ -92,6 +92,12 @@ public class testOp extends OpMode {
 //        LynxModule.BulkData bulkData = bulkHub.getBulkData();
 
         isBlue = asmConfig.isBlue;
+        if(isBlue){
+            resetPose = new Pose(asmConfig.targetResetBlueAuto.getX(),asmConfig.targetResetBlueAuto.getY(),0);
+        }else{
+            resetPose = new Pose(asmConfig.targetResetRedAuto.getX(),asmConfig.targetResetRedAuto.getY(),0);
+        }
+
 
         if (!isTelemetry) {
             telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -103,14 +109,6 @@ public class testOp extends OpMode {
         condomtroller = new RobotController();
         condomtroller.initialize(hardwareMap, true);
         condomtroller.resetHeading();
-
-        if (!isAutos) {
-            if (isBlue) {
-                robotPose = new Pose(0, 0, 0);
-            } else {
-                robotPose = new Pose(0, 0, 0);
-            }
-        }
         condomtroller.setPose(robotPose);
 
         turretController = new AsmitSuri();
@@ -182,7 +180,19 @@ public class testOp extends OpMode {
         controlShooting();
 
         turretController.setVelocities(condomtroller.getVelX(), condomtroller.getVelY(), condomtroller.getAngularVelY());
-        if(isTurret){turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()));}
+        if(isTurret){
+            turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()));
+
+            if (turretController.getCurrentMode() == AsmitSuri.TurretMode.MOVING_SHOT) {
+                if(!elixir){
+                    niggantroller.toShootShooter(false);
+                }else{
+                    double futureDist = turretController.getFutureDistance();
+                    niggantroller.updateShooterForDistance(futureDist);
+                }
+
+            }
+        }
 
 
         niggantroller.update(gamepad2.back);
@@ -212,7 +222,8 @@ public class testOp extends OpMode {
 
         if (gamepad1.backWasPressed()) {
             condomtroller.resetHeading();
-            sleep(750);
+            sleep(500);
+            setRobotPoseReset();
             gamepad1.rumble(0.1, 0.1, 200);
         }
 //            setRobotPoseAfterAuto();
@@ -263,33 +274,25 @@ public class testOp extends OpMode {
 
 
 
-//            if (gamepad1.touchpadWasPressed()) {
-//                condomtroller.resetHeading();
-//                sleep(500);
-//                gamepad1.rumble(0.1, 0.1, 200);
-////            setRobotPoseAfterAuto();
-//                sleep(200);
-//                gamepad1.rumble(0.5, 0.5, 200);
-//            }
+            if (gamepad1.touchpadWasPressed()) {
+                condomtroller.resetHeading();
+                sleep(500);
+                gamepad1.rumble(0.1, 0.1, 200);
+            setRobotPoseAfterAuto();
+                sleep(200);
+                gamepad1.rumble(0.5, 0.5, 200);
+            }
         }////
 //IA AY
-//    public void setRobotPoseAfterAuto(){
-//        if(isAutos){
-////            if(isBlue){turretController.setTargetPoint(amConfig.targetGoalBlueAuto.getX(),amConfig.targetGoalBlueAuto.getY());
-////            }else{turretController.setTargetPoint(amConfig.targetGoalRedAuto.getX(),amConfig.targetGoalRedAuto.getY());}
-//        }else{
-//            if(isBlue){
-////                if(isCloseScore){turretController.setTargetPoint(amConfig.targetGoalXBlueClose, amConfig.targetGoalYBlueClose);}
-////                else{turretController.setTargetPoint(amConfig.targetGoalXBlueLong, amConfig.targetGoalYBlueLong);}
-//            }else{
-////                if(isCloseScore){turretController.setTargetPoint(amConfig.targetGoalXRedClose, amConfig.targetGoalYRedClose);
-////                }else{turretController.setTargetPoint(amConfig.targetGoalXRedLong, amConfig.targetGoalYRedLong);}
-//            }
-//        }
-////            robotController.resetHeading();
-////            sleep(1400);
-//        condomtroller.setPose(robotPose);
-//    }
+    public void setRobotPoseAfterAuto(){
+//            robotController.resetHeading();
+//            sleep(1400);
+        condomtroller.setPose(robotPose);
+    }
+
+    public void setRobotPoseReset(){
+        condomtroller.setPose(resetPose);
+    }
 
     private void updateTurret() {
         if (isTurretEnabled) {
@@ -298,33 +301,25 @@ public class testOp extends OpMode {
             } else {
                 turretController.setTurretMode(AsmitSuri.TurretMode.MOVING_SHOT);
             }
+            if(turretController.getCurrentMode() != AsmitSuri.TurretMode.MOVING_SHOT){
+                if (isCloseScore) {
+                    niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoClose);
+                    turretController.setFieldAngleTarget(isBlue ?
+                            asmConfig.targetTurretCloseFieldCentricBlue :
+                            asmConfig.targetTurretCloseFieldCentric);
+                    targetVelocityToCheck = asmConfig.motorVelocityClose;
+                    offset = asmConfig.motorOffsetClose;
+                    niggantroller.setShooterVelocity(targetVelocityToCheck);
 
-            if (isCloseScore) {
-//                if (condomtroller.getDistanceTo(turretController.getTargetPose()) < amConfig.distanceToVeryClose && !isTurretFieldAngle) {
-//                    niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoVeryClose);
-//                    turretController.setFieldAngleTarget(isBlue ?
-//                            amConfig.targetTurretCloseFieldCentricBlue :
-//                            amConfig.targetTurretCloseFieldCentric);
-//                    targetVelocityToCheck = amConfig.motorVelocityVeryClose;
-//                    offset = amConfig.MotorOffsetVeryClose;
-//                    niggantroller.setShooterVelocity(targetVelocityToCheck);
-//                }
-                niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoClose);
-                turretController.setFieldAngleTarget(isBlue ?
-                        asmConfig.targetTurretCloseFieldCentricBlue :
-                        asmConfig.targetTurretCloseFieldCentric);
-                targetVelocityToCheck = asmConfig.motorVelocityClose;
-                offset = asmConfig.motorOffsetClose;
-                niggantroller.setShooterVelocity(targetVelocityToCheck);
-
-            } else {
-                niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
-                turretController.setFieldAngleTarget(isBlue ?
-                        asmConfig.targetTurretLongFieldCentricBlue :
-                        asmConfig.targetTurretLongFieldCentric);
-                targetVelocityToCheck = asmConfig.motorVelocityLong;
-                offset = asmConfig.motorOffsetLong;
-                niggantroller.setShooterVelocity(targetVelocityToCheck);
+                } else {
+                    niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
+                    turretController.setFieldAngleTarget(isBlue ?
+                            asmConfig.targetTurretLongFieldCentricBlue :
+                            asmConfig.targetTurretLongFieldCentric);
+                    targetVelocityToCheck = asmConfig.motorVelocityLong;
+                    offset = asmConfig.motorOffsetLong;
+                    niggantroller.setShooterVelocity(targetVelocityToCheck);
+                }
             }
         }
     }
@@ -359,14 +354,16 @@ public class testOp extends OpMode {
             telemetry.addData("Loops", loopCounter);
             telemetry.addData("reset", isTurretReset);
 //            niggantroller.showTelemetry(telemetry);
-
+//            turretController.showTelemetry(telemetry);
+//            telemetry.addData("distanceToTarget",turretController.getFutureDistance());
+            condomtroller.showTelemetry(telemetry);
 
             if (!isTelemetry) {
-                condomtroller.showTelemetry(telemetry);
-                turretController.showTelemetry(telemetry);
+
+                niggantroller.showShooterTelemetry(telemetry);
 
 
-//                niggantroller.showShooterTelemetry(telemetry);
+
 
                 telemetry.addData("shot mode is", isCloseScore ? "closeScore" : "longScore");
                 telemetry.addData("turret is", isTurretEnabled ? "enabled" : "disabled");

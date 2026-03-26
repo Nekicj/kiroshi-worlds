@@ -15,14 +15,15 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
 import java.security.PublicKey;
 
 @Config
 public class AsmitSuri {
 
-    private Servo turretServoLeft;
-    private Servo turretServoRight;
+    private asmServoEx turretServoLeft;
+    private asmServoEx turretServoRight;
 //beka gay
     private Pose robotPose = new Pose(0, 0, 0);
     private double robotAngularVelocity = 0;
@@ -32,23 +33,16 @@ public class AsmitSuri {
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double lastLoopTime = 0;
 
-    public static double SERVO_MAX_SPEED = 300.0;
-    public static double MANUAL_SPEED = 200.0;
-
     public static double tolerance = 0.5;
 
-    public static double angularVelocityFeedForward = 0.09;
-    public static double linearVelocityFeedForwardX = 0.03;
-    public static double linearVelocityFeedForwardY = 0.03;
     public static double predictionTime = 0.1;
 
     public static double angularCompensationGain = 0.8;
     public static double linearCompensationGain = 1.5;
-    public static double predictionGain = 1.0;
 
     public static double MIN_TURRET_ANGLE = -180, MAX_TURRET_ANGLE = 180;
-    public static double MIN_SERVO_POS = 0.933;
-    public static double MAX_SERVO_POS = 0.065;
+    public static double MIN_SERVO_POS = 0.895;
+    public static double MAX_SERVO_POS = 0.110;
     public static double TARGET_X = 35, TARGET_Y = 35;
 
     private double angleOffset = 0;
@@ -69,6 +63,7 @@ public class AsmitSuri {
     private Gamepad gamepad;
 
     private double lastDistanceToTarget = 0;
+    private double lastFutureDistance = 0;
     private double lastFlightTime = 0;
     private double lstPrX = 0;
     private double lstPrY = 0;
@@ -80,10 +75,14 @@ public class AsmitSuri {
     // ==================== INITIALIZATION ====================
 
     public void initialize(HardwareMap hardwareMap, String leftServoName,String rightServoName) {
-        turretServoRight = hardwareMap.get(Servo.class, rightServoName);
+        turretServoRight = new asmServoEx(hardwareMap.servo.get("rightTurret"));
+        turretServoRight.setDirection(Servo.Direction.FORWARD);
+        turretServoRight.setPwmRange(400,2600);
         turretServoRight.setDirection(Servo.Direction.FORWARD);
 
-        turretServoLeft = hardwareMap.get(Servo.class, leftServoName);
+        turretServoLeft = new asmServoEx(hardwareMap.get(Servo.class, leftServoName));
+        turretServoLeft.setDirection(Servo.Direction.FORWARD);
+        turretServoLeft.setPwmRange(400,2600);
         turretServoLeft.setDirection(Servo.Direction.FORWARD);
 
         loopTimer.reset();
@@ -169,6 +168,11 @@ public class AsmitSuri {
         double angularCompensation = Math.toDegrees(robotAngularVelocity) * flightTime * 0.5;
         relativeAngle += angularCompensation;
 
+        double futureDx = TARGET_X - futureRobotX;
+        double futureDy = TARGET_Y - futureRobotY;
+        lastFutureDistance = Math.sqrt(futureDx * futureDx + futureDy * futureDy);
+        lastFlightTime = flightTime;
+
         setTargetAngle(normalizeAngle(relativeAngle));
     }
 
@@ -252,6 +256,9 @@ public class AsmitSuri {
     public double getCurrentAngle() {
         return currentServoAngle;
     }
+
+    public double getFutureDistance() { return lastFutureDistance; }
+    public double getFlightTime() { return lastFlightTime; }
 
     public boolean isOnTarget() {
         return Math.abs(currentServoAngle - targetTurretAngle) < tolerance;

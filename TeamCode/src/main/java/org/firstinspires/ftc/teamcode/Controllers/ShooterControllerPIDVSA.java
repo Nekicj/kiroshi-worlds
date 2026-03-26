@@ -22,6 +22,12 @@ public class ShooterControllerPIDVSA {
     private asmServo servor = null;
     private VoltageSensor voltageSensor;
 
+    public static double[] calibDistances = {60,75  ,100};
+    public static double[] calibRPMs =      {1450,1500,1700};
+    public static double[] calibServoPos =  {0   ,0,0.3};
+
+    public static boolean useDistanceCompensation = true;
+
     private double directionPos = 0.7;
 
 //    public static xdouble kS = 1.3;
@@ -86,6 +92,29 @@ public class ShooterControllerPIDVSA {
     public void setDirectionPos(double setPos) {
         directionPos = setPos;
         powDirectionPos();
+    }
+
+    public void setParametersForDistance(double distance) {
+        if (!useDistanceCompensation) return;
+
+        double rpm = interpolate(calibDistances, calibRPMs, distance);
+        double servo = interpolate(calibDistances, calibServoPos, distance);
+
+        setShooterVelocity(rpm);
+        setDirectionPos(servo);
+    }
+
+    private double interpolate(double[] xVals, double[] yVals, double x) {
+        if (x <= xVals[0]) return yVals[0];
+        if (x >= xVals[xVals.length-1]) return yVals[yVals.length-1];
+
+        for (int i = 0; i < xVals.length-1; i++) {
+            if (x >= xVals[i] && x <= xVals[i+1]) {
+                double t = (x - xVals[i]) / (xVals[i+1] - xVals[i]);
+                return yVals[i] + t * (yVals[i+1] - yVals[i]);
+            }
+        }
+        return yVals[0];
     }
 
     public void powDirectionPos() {

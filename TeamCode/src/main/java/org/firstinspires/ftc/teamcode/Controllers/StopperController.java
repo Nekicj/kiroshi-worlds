@@ -9,7 +9,7 @@ public class StopperController {
     private Servo stopper = null;
 
     public static double stopperOff = 0.445;
-    public static double stopperOn = 0.25;
+    public static double stopperOn = 0.225;
 
     public void initialize(HardwareMap hardwareMap,String stopperHardwareMapName,boolean initPose){
         stopper = hardwareMap.get(Servo.class,stopperHardwareMapName);

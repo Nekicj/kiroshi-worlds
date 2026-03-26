@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Kotak.TestOpModes.PartsTest;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -8,7 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
 @Config
-
+@Disabled
 @TeleOp(name="Servos Test",group = "Test")
 public class AllServosTest extends LinearOpMode {
 
@@ -41,11 +42,11 @@ public class AllServosTest extends LinearOpMode {
         leftServo.setDirection(Servo.Direction.REVERSE);
 
         turretServoRight = new asmServoEx(hardwareMap.servo.get("rightTurret"));
-        turretServoRight.setPwmRange(500,2500);
+        turretServoRight.setPwmRange(400,2600);
         turretServoRight.setDirection(Servo.Direction.FORWARD);
 
         turretServoLeft = new asmServoEx(hardwareMap.servo.get("leftTurret"));
-        turretServoLeft.setPwmRange(500,2500);
+        turretServoLeft.setPwmRange(400,2600);
         turretServoLeft.setDirection(Servo.Direction.FORWARD);
 
 
