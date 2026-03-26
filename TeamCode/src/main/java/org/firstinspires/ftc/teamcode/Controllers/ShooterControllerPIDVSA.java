@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.Controllers;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -34,7 +36,7 @@ public class ShooterControllerPIDVSA {
     public static double kV = 0.0051;
 //    public static double kA = 0.0003;
 
-    public static double kP = 0.047;
+    public static double kP = 0.045;
     public static double kI = 0.0;
     public static double kD = 0.0;
 
@@ -46,7 +48,6 @@ public class ShooterControllerPIDVSA {
 
     public static boolean isGraph = true;
 
-    private FtcDashboard dashboard = FtcDashboard.getInstance();
     private TelemetryPacket packet = new TelemetryPacket();
 
     public static double servoClose = 0;
@@ -122,10 +123,6 @@ public class ShooterControllerPIDVSA {
     }
 
     public void update() {
-        if (isGraph) {
-            sendGraphData();
-        }
-
         if (targetVelocityRPM == 0) {
             shooterMotorLeft.setPower(0);
             shooterMotorRight.setPower(0);
@@ -168,18 +165,15 @@ public class ShooterControllerPIDVSA {
         return Math.abs(currentVelocity - targetVelocityRPM) < tolerance;
     }
 
-    public void sendGraphData() {
+    public void sendGraphData(PanelsTelemetry dashboard) {
         double currentVelocity = Math.abs(-shooterMotorLeft.getVelocity());
         double target = targetVelocityRPM;
-        double error = target - currentVelocity;
 
-        packet.put("targetVelocity", target);
-        packet.put("currentVelocity", currentVelocity);
-        packet.put("error", error);
-        packet.put("motorPower", shooterMotorLeft.getPower());
-        packet.put("batteryVoltage", voltageSensor.getVoltage());
+        TelemetryManager panelsTelemetry = dashboard.getTelemetry();
+        panelsTelemetry.addData("target",target);
+        panelsTelemetry.addData("current",currentVelocity);
 
-        dashboard.sendTelemetryPacket(packet);
+        panelsTelemetry.update();
     }
 
     public void showTelemetry(Telemetry telemetry) {

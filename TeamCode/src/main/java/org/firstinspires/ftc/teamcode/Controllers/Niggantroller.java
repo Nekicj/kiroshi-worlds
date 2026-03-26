@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.Controllers;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.bylazar.telemetry.PanelsTelemetry;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -95,6 +97,10 @@ public class Niggantroller {
 
     public void setDirectionPos(double pos){
         shooterController.setDirectionPos(pos);
+    }
+
+    public void shooterVelocityGraph(PanelsTelemetry dashboard){
+        shooterController.sendGraphData(dashboard);
     }
 
     public void toShootShooter(boolean isShoot){

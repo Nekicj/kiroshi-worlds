@@ -11,6 +11,7 @@ import android.annotation.SuppressLint;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.geometry.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -64,7 +65,7 @@ public class testOp extends OpMode {
     public static double turretAngularComp = 0.7;
     public static double turretLinearComp = 1.5;
     public static double maxLoopHz = 70.0;
-    public static boolean isTelemetry = true;
+    public static boolean isTelemetry = false;
 
     public static Pose robotPose = new Pose(0,0,0);
     public static Pose resetPose = new Pose(0,0,0);
@@ -356,11 +357,12 @@ public class testOp extends OpMode {
 //            niggantroller.showTelemetry(telemetry);
 //            turretController.showTelemetry(telemetry);
 //            telemetry.addData("distanceToTarget",turretController.getFutureDistance());
-            condomtroller.showTelemetry(telemetry);
+//            condomtroller.showTelemetry(telemetry);
 
             if (!isTelemetry) {
 
                 niggantroller.showShooterTelemetry(telemetry);
+                niggantroller.shooterVelocityGraph(PanelsTelemetry.INSTANCE);;
 
 
 

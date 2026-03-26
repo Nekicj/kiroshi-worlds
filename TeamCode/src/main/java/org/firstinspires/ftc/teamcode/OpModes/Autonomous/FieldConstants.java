@@ -29,9 +29,9 @@ public class FieldConstants {
             public static final Pose FINAL_CURVE = new Pose(0, -101, 0);
         }
 
-        public static final Pose GATE_OPEN = new Pose(51.5, -61.6, 0.55);
-        public static final Pose GATE_TAKE = new Pose(53.5,-72.4,1.04);
-        public static final Pose GATE_SOSAT = new Pose(52.5,-61.3,0.4);
+        public static final Pose GATE_OPEN = new Pose(53, -61.6, 0.55);
+        public static final Pose GATE_TAKE = new Pose(57,-72.4,1.04);
+        public static final Pose GATE_SOSAT = new Pose(57,-61.3,0.4);
 
         public static final Pose TARGET_AFTER_AUTO = new Pose(48.28,-46.02,0);
 
@@ -71,9 +71,9 @@ public class FieldConstants {
             public static final Pose FINAL_CURVE = new Pose(0, 101, 0);
         }
 
-        public static final Pose GATE_OPEN = new Pose(51.5, 61.6, -0.55);
-        public static final Pose GATE_TAKE = new Pose(53.5, 72.4, -1.04);
-        public static final Pose GATE_SOSAT = new Pose(52.5, 61.3, -0.4);
+        public static final Pose GATE_OPEN = new Pose(53, 61.6, -0.55);
+        public static final Pose GATE_TAKE = new Pose(57, 72.4, -1.04);
+        public static final Pose GATE_SOSAT = new Pose(57, 61.3, -0.4);
 
         public static final Pose TARGET_AFTER_AUTO = new Pose(48.28, 46.02, 0);
 

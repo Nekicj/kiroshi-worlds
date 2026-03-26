@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
 @Config
-@Disabled
 @TeleOp(name="Servos Test",group = "Test")
 public class AllServosTest extends LinearOpMode {
 
@@ -27,7 +26,7 @@ public class AllServosTest extends LinearOpMode {
     public static double servoAngle = 0.5;
     public static double intakeServos = 0.5;
 
-    public static double turretPos = 0.5;
+    public static double turretPos = 0.933;
 
     @Override
     public void runOpMode() throws InterruptedException {

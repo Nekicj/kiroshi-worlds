@@ -9,7 +9,7 @@ public class asmConfig {
     public static double angleMaxpos = 0.8;
     public static double angleMinpos = 0.31;
 
-    public static double transferSpeed = 0.8;
+    public static double transferSpeed = 0.67;
 
     public static Pose targetGoalRedAuto = new Pose(57,9,0);
     public static Pose targetGoalBlueAuto = new Pose(57,-9,0);

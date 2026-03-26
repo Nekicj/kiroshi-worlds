@@ -79,7 +79,7 @@ public class Auto21 extends OpMode {
         // ======================================ACTIONS============================================
         MoveWithTriggersAndFinish startToScore = new MoveWithTriggersAndFinish(follower,START_TO_TAKE2,0.95);
         startToScore.addTrigger(0.05,() ->niggantroller.shootBall(true));
-        startToScore.addTrigger(0.2,()->
+        startToScore.addTrigger(0.3,()->
         {
             niggantroller.shootBall(false);
             turretController.setFieldAngleTarget(asmConfig.targetTurretCloseFieldCentricAuto);
@@ -330,6 +330,7 @@ public class Auto21 extends OpMode {
         niggantroller.update(false);
 
 
+
         if (currentAction != null) {
             currentAction.update();
             if (currentAction.isFinished()) {
@@ -345,7 +346,7 @@ public class Auto21 extends OpMode {
             niggantroller.toShootShooter(false);
         }
 
-        if(mathctimer.milliseconds() < 1000){
+        if(mathctimer.milliseconds() < 2500){
             turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_ANGLE);
             turretController.update(follower.getCurrentPath().getLastControlPoint().getPose());
         }else{
