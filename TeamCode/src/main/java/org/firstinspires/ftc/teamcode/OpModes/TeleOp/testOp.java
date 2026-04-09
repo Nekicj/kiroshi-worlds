@@ -16,6 +16,7 @@ import com.pedropathing.geometry.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
@@ -25,6 +26,7 @@ import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuri;
 import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuriPisya;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmConfig;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmGamepadEx;
+import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
 import java.util.List;
 
@@ -36,27 +38,35 @@ public class testOp extends OpMode {
     private Niggantroller niggantroller;
     private RobotController condomtroller;
     private asmGamepadEx chlenoVod;
-    private AsmitSuri turretController;
+    private AsmitSuriPisya turretController;
+    private asmServoEx led = null;
 
     private double targetVelocityToCheck = asmConfig.motorVelocityClose;
     private double offset = asmConfig.motorOffsetClose;
     private boolean isCloseScore = true;
     private boolean elixir = false;
     private boolean isTurretFieldAngle = false;
-    private boolean isTurretEnabled = false;
     public static boolean isTurretReset = false;
     private boolean isRobotCentric = false;
     private boolean isBlue = false;
-    private boolean isRamp = false;
     private boolean isTurret = false;
+    private boolean isShooting = false;
+
+    private static final double MAX_ACCEL = 8.0;
+    private static final double MAX_DECEL = 3.0;
+
+    private double filteredForward = 0;
+    private double filteredStrafe = 0;
+    private double filteredRotate = 0;
+    private long lastRampTime = 0;
 
     private ElapsedTime loopTimer = new ElapsedTime();
     private ElapsedTime ledTimer = new ElapsedTime();
     private ElapsedTime telemetryTimer = new ElapsedTime();
+    private ElapsedTime stopperShootingTimer = new ElapsedTime();
     private int loopCounter = 0;
     private double currentHz = 0;
     private double avgLoopTime = 0;
-    private boolean blueLed = false;
 
     private double forward, strafe, rotate;
 
@@ -86,11 +96,6 @@ public class testOp extends OpMode {
         for (LynxModule hub : hubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
-//        if (!hubs.isEmpty()) {
-//            bulkHub = hubs.get(0);
-//        }
-//
-//        LynxModule.BulkData bulkData = bulkHub.getBulkData();
 
         isBlue = asmConfig.isBlue;
         if(isBlue){
@@ -112,7 +117,7 @@ public class testOp extends OpMode {
         condomtroller.resetHeading();
         condomtroller.setPose(robotPose);
 
-        turretController = new AsmitSuri();
+        turretController = new AsmitSuriPisya();
         turretController.initialize(hardwareMap,"leftTurret","rightTurret");
 
         if (enableSpeedCompensation) {
@@ -121,7 +126,7 @@ public class testOp extends OpMode {
             AsmitSuri.linearCompensationGain = turretLinearComp;
         }
 
-        turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_ANGLE);
+        turretController.setTurretMode(AsmitSuriPisya.TurretMode.FIELD_ANGLE);
 
         if (isBlue) {
             turretController.setFieldAngleTarget(asmConfig.targetTurretCloseFieldCentricBlue);
@@ -134,6 +139,11 @@ public class testOp extends OpMode {
         ledTimer.reset();
         loopTimer.reset();
         telemetryTimer.reset();
+        stopperShootingTimer.reset();
+
+        led = new asmServoEx(hardwareMap.get(Servo.class,"led"));
+        led.setPwmRange(500,2500);
+
 
         telemetry.addData("isAutos: ", isAutos);
         telemetry.addData("robotPose: ", robotPose);
@@ -141,15 +151,6 @@ public class testOp extends OpMode {
         telemetry.update();
     }
 
-//    @Override
-//    public void init_loop() {
-
-    /// /        robotController.resetHeading();
-//        if (gamepad1.y) {
-//            robotController.resetPinpoint();
-//
-//        }
-//    }
     @Override
     public void loop() {
         for (LynxModule hub : hubs) {
@@ -171,7 +172,7 @@ public class testOp extends OpMode {
         strafe = (Math.abs(strafe) < 0.05) ? 0 : strafe;
         rotate = (Math.abs(rotate) < 0.1) ? 0 : rotate;
 
-        condomtroller.update(strafe, -forward, rotate, 0.65, false, isRobotCentric);
+        rampInputs();
         try {
             buttons();
         } catch (InterruptedException e) {
@@ -179,12 +180,13 @@ public class testOp extends OpMode {
         }
         updateTurret();
         controlShooting();
+        updateLed();
 
         turretController.setVelocities(condomtroller.getVelX(), condomtroller.getVelY(), condomtroller.getAngularVelY());
         if(isTurret){
-            turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()));
+            turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()),elixir);
 
-            if (turretController.getCurrentMode() == AsmitSuri.TurretMode.MOVING_SHOT) {
+            if (turretController.getCurrentMode() == AsmitSuriPisya.TurretMode.MOVING_SHOT) {
                 if(!elixir){
                     niggantroller.toShootShooter(false);
                 }else{
@@ -198,10 +200,7 @@ public class testOp extends OpMode {
 
         niggantroller.update(gamepad2.back);
 
-        if (ledTimer.milliseconds() > 300) {
-//            mokirino();
-            ledTimer.reset();
-        }
+
 
         long endTime = System.nanoTime();
         double loopTimeMs = (endTime - startTime) / 1_000_000.0;
@@ -209,7 +208,6 @@ public class testOp extends OpMode {
         currentHz = 1000.0 / avgLoopTime;
 
         if (telemetryTimer.milliseconds() > 100) {
-//            updateTelemetry();
             telemetryTimer.reset();
         }
     }
@@ -218,7 +216,6 @@ public class testOp extends OpMode {
     private void buttons() throws InterruptedException {
         if (chlenoVod.isXPressed()) elixir = !elixir;
         if (chlenoVod.isAPressed()) isTurretFieldAngle = !isTurretFieldAngle;
-        if (chlenoVod.isDpadUpPressed()) isTurretEnabled = !isTurretEnabled;
         if (chlenoVod.isYPressed()) isRobotCentric = !isRobotCentric;
 
         if (gamepad1.backWasPressed()) {
@@ -227,23 +224,27 @@ public class testOp extends OpMode {
             setRobotPoseReset();
             gamepad1.rumble(0.1, 0.1, 200);
         }
-//            setRobotPoseAfterAuto();
-//                sleep(200);
-//                gamepad1.rumble(0.5, 0.5, 200);
-//        if (chlenoVod.isLeftTriggerPressed(0.2))
-//            turretController.startCalibration(AsmitSuri.MIN_TURRET_ANGLE);}
 
 
             if (chlenoVod.isRightBumperPressed()) {
-                counter +=1;
                 niggantroller.intakeEpt(-1);
                 niggantroller.shootBall(false);
             } else if (chlenoVod.isLeftBumperPressed()) {
-                counter-=1;
                 niggantroller.intakeEpt(1);
             }
 
             if (chlenoVod.isRightTriggerPressed(0.15) && elixir) {
+                isShooting = true;
+                stopperShootingTimer.reset();
+                niggantroller.intakeEpt(0);
+//                niggantroller.shootBall(true);
+            }
+
+            if(isShooting && stopperShootingTimer.milliseconds() < 100){
+                niggantroller.setStopper(false);
+            }else if(isShooting && stopperShootingTimer.milliseconds() > 100){
+                stopperShootingTimer.reset();
+                isShooting = false;
                 niggantroller.shootBall(true);
             }
 
@@ -252,28 +253,6 @@ public class testOp extends OpMode {
             } else if (chlenoVod.isLeftStickButtonPressed()) {
                 isCloseScore = false;
             }
-//            if (chlenoVod.isDpadDownPressed()) {
-//                if (isBlue) {
-////                if(isCloseScore){turretController.setTargetPoint(amConfig.targetGoalXBlueClose, amConfig.targetGoalYBlueClose);}
-////                else{turretController.setTargetPoint(amConfig.targetGoalXBlueLong, amConfig.targetGoalYBlueLong);
-//                }
-//            } else {
-////                if(isCloseScore){turretController.setTargetPoint(amConfig.targetGoalXRedClose, amConfig.targetGoalYRedClose);
-////                }else{turretController.setTargetPoint(amConfig.targetGoalXRedLong, amConfig.targetGoalYRedLong);}
-//                }
-//                if (isBlue) {
-//                    robotPose = new Pose(0, 0, 0);
-//                } else {
-//                    robotPose = new Pose(0, 0, 0);
-//                }
-//
-//                condomtroller.setPose(robotPose);
-//
-//                sleep(200);
-//                gamepad1.rumble(0.5, 0.5, 100);
-////            robotController.resetHeading();
-
-
 
             if (gamepad1.touchpadWasPressed()) {
                 condomtroller.resetHeading();
@@ -283,11 +262,8 @@ public class testOp extends OpMode {
                 sleep(200);
                 gamepad1.rumble(0.5, 0.5, 200);
             }
-        }////
-//IA AY
+        }
     public void setRobotPoseAfterAuto(){
-//            robotController.resetHeading();
-//            sleep(1400);
         condomtroller.setPose(robotPose);
     }
 
@@ -295,14 +271,56 @@ public class testOp extends OpMode {
         condomtroller.setPose(resetPose);
     }
 
-    private void updateTurret() {
-        if (isTurretEnabled) {
-            if (isTurretFieldAngle) {
-                turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_ANGLE);
-            } else {
-                turretController.setTurretMode(AsmitSuri.TurretMode.MOVING_SHOT);
+    private void updateLed(){
+        if(niggantroller.getIntakePower() == 0 && !elixir){
+            led.setPosition(0.538);
+        }
+        else if(niggantroller.getIntakePower() == -1 && !elixir){
+            led.setPosition(0.698);
+        }else if(niggantroller.getIntakePower() == 0 && elixir){
+            led.setPosition(0.303);
+        }else if(niggantroller.getIntakePower() == -1 && elixir){
+
+            if (ledTimer.milliseconds() > 700) {
+                ledTimer.reset();
+                led.setPosition(0.698);
+            }else{
+                led.setPosition(0.303);
             }
-            if(turretController.getCurrentMode() != AsmitSuri.TurretMode.MOVING_SHOT){
+
+
+
+        }
+    }
+
+    private void rampInputs() {
+        long now = System.nanoTime();
+        double dt = (now - lastRampTime) * 1e-9;
+        if (dt <= 0 || dt > 0.05) {
+            lastRampTime = now;
+            filteredForward = forward;
+            filteredStrafe = strafe;
+            filteredRotate = rotate;
+            condomtroller.update(filteredStrafe, -filteredForward, filteredRotate, 0.65, false, isRobotCentric);
+            return;
+        }
+        lastRampTime = now;
+
+        filteredForward = forward;
+        filteredStrafe = strafe;
+        filteredRotate = rotate;
+
+        condomtroller.update(filteredStrafe, -filteredForward, filteredRotate, 0.65, false, isRobotCentric);
+    }
+
+
+    private void updateTurret() {
+            if (isTurretFieldAngle) {
+                turretController.setTurretMode(AsmitSuriPisya.TurretMode.FIELD_ANGLE);
+            } else {
+                turretController.setTurretMode(AsmitSuriPisya.TurretMode.MOVING_SHOT);
+            }
+            if(turretController.getCurrentMode() != AsmitSuriPisya.TurretMode.MOVING_SHOT){
                 if (isCloseScore) {
                     niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoClose);
                     turretController.setFieldAngleTarget(isBlue ?
@@ -322,7 +340,6 @@ public class testOp extends OpMode {
                     niggantroller.setShooterVelocity(targetVelocityToCheck);
                 }
             }
-        }
     }
 
         private void controlShooting () {
@@ -335,17 +352,6 @@ public class testOp extends OpMode {
                 gamepad1.rumble(0.3, 0.3, 50);
             }
         }
-
-        private void mokirino () {
-            blueLed = !blueLed;
-            if (blueLed) {
-                gamepad1.setLedColor(1, 1, 0, 300);
-                gamepad2.setLedColor(0, 0, 1, 300);
-            } else {
-                gamepad1.setLedColor(0, 0, 1, 300);
-                gamepad2.setLedColor(1, 1, 0, 300);
-            }
-        }
         private void updateTelemetry () {
             telemetry.clear();
 
@@ -354,26 +360,26 @@ public class testOp extends OpMode {
             telemetry.addData("Target Hz", maxLoopHz);
             telemetry.addData("Loops", loopCounter);
             telemetry.addData("reset", isTurretReset);
-//            niggantroller.showTelemetry(telemetry);
-//            turretController.showTelemetry(telemetry);
-//            telemetry.addData("distanceToTarget",turretController.getFutureDistance());
-//            condomtroller.showTelemetry(telemetry);
+
+
 
             if (!isTelemetry) {
 
                 niggantroller.showShooterTelemetry(telemetry);
                 niggantroller.shooterVelocityGraph(PanelsTelemetry.INSTANCE);;
+                condomtroller.showTelemetry(telemetry);
+                telemetry.addData("distanceToTarget",turretController.getFutureDistance());
+//            niggantroller.showTelemetry(telemetry);
+//            turretController.showTelemetry(telemetry);
 
 
 
 
                 telemetry.addData("shot mode is", isCloseScore ? "closeScore" : "longScore");
-                telemetry.addData("turret is", isTurretEnabled ? "enabled" : "disabled");
                 telemetry.addData("turret mode is", isTurretFieldAngle ? "field angle" : "goal orientation");
                 telemetry.addData("shooting is", elixir ? "on" : "off");
                 telemetry.addData("movement is", isRobotCentric ? "robotCentric" : "fieldCentric");
                 telemetry.addData("counter: ",counter);
-//            telemetry.addData("distanceToGoal", condomtroller.getDistanceTo(turretController.getTargetPose()));
 
                 telemetry.addData("sticks", String.format("F:%.2f S:%.2f R:%.2f", forward, strafe, rotate));
             }

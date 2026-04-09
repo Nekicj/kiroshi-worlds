@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
 import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuri;
+import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuriPisya;
 import org.firstinspires.ftc.teamcode.OpModes.TeleOp.testOp;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.AutoAction;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.Lambda;
@@ -29,13 +30,13 @@ public class Auto21 extends OpMode {
     private Queue<AutoAction> actions = new LinkedList<>();
     private AutoAction currentAction = null;
     private Niggantroller niggantroller=null;
-    private AsmitSuri turretController = null;
+    private AsmitSuriPisya turretController = null;
     private ElapsedTime mathctimer = null;
     private boolean isBlue = false;
 
     private PathChain START_TO_TAKE2,TAKE2_TO_SCORE,SCORE_TO_GATE,GATE_TAKE,GATE_OPEN,GATE_TO_SCORE,GATE_TO_SCORE_LEAVE,SCORE_TO_TAKE1,TAKE1_TO_SCORE, SCORE_TO_TAKE3, TAKE3_TO_SCORE,TAKE3_TO_AFTERAUTO;
 
-    private double timeToShoot = 0.30;
+    private double timeToShoot = 0.3;
 
     @Override
     public void start(){
@@ -46,17 +47,17 @@ public class Auto21 extends OpMode {
 
     @Override
     public void init() {
-        turretController = new AsmitSuri();
+        turretController = new AsmitSuriPisya();
         turretController.initialize(hardwareMap,"leftTurret","rightTurret");
-        turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_TARGET);
+        turretController.setTurretMode(AsmitSuriPisya.TurretMode.FIELD_TARGET);
 
         isBlue = asmConfig.isBlue;
 
         if(!isBlue){
-            turretController.setFieldAngleTarget(37);
+            turretController.setFieldAngleTarget(35);
             turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY());
         }else{
-            turretController.setFieldAngleTarget(-37);
+            turretController.setFieldAngleTarget(-35);
             turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY());
         }
 
@@ -78,13 +79,16 @@ public class Auto21 extends OpMode {
 
         // ======================================ACTIONS============================================
         MoveWithTriggersAndFinish startToScore = new MoveWithTriggersAndFinish(follower,START_TO_TAKE2,0.95);
-        startToScore.addTrigger(0.05,() ->niggantroller.shootBall(true));
-        startToScore.addTrigger(0.3,()->
+        startToScore.addTrigger(0.04,
+                () ->niggantroller.shootBall(true));
+        startToScore.addTrigger(0.4,()->
         {
             niggantroller.shootBall(false);
             turretController.setFieldAngleTarget(asmConfig.targetTurretCloseFieldCentricAuto);
+            niggantroller.setShooterVelocity(1200);
+            niggantroller.setDirectionPos(0.5);
 //            niggantroller.intakeEpt(-1);
-            niggantroller.toShootShooter(false);
+//            niggantroller.toShootShooter(false);
         });
 
 
@@ -107,6 +111,11 @@ public class Auto21 extends OpMode {
         ));
         actions.add(moveToTValue(TAKE2_TO_SCORE,0.95));
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
 //                    follower.holdPoint(FieldConstants.Red.SCORE_POSE_GATE_FACED);
@@ -145,6 +154,11 @@ public class Auto21 extends OpMode {
 
         actions.add(gateToScore);
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(true);
@@ -169,6 +183,11 @@ public class Auto21 extends OpMode {
         ));
         actions.add(moveToTValue(TAKE1_TO_SCORE,0.95));
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
 
@@ -206,6 +225,11 @@ public class Auto21 extends OpMode {
         gateToScore.addTrigger(0.2,()->niggantroller.intakeEpt(0));
 
         actions.add(gateToScore2);
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(true);
@@ -247,6 +271,11 @@ public class Auto21 extends OpMode {
 
         actions.add(gateToScore3);
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(true);
@@ -274,6 +303,11 @@ public class Auto21 extends OpMode {
         ));
         actions.add(moveToTValue(TAKE3_TO_SCORE,0.95));
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.intakeEpt(0);
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(true);
@@ -288,7 +322,8 @@ public class Auto21 extends OpMode {
         actions.add(moveToTValue(TAKE3_TO_AFTERAUTO,0.95));
 
 
-
+        niggantroller.setShooterVelocity(asmConfig.motorVelocityClose);
+        niggantroller.setDirectionPos(0.5);
 
 
         telemetry.addData("isBlue: ",isBlue);
@@ -346,21 +381,24 @@ public class Auto21 extends OpMode {
             niggantroller.toShootShooter(false);
         }
 
-        if(mathctimer.milliseconds() < 2500){
-            turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_ANGLE);
+        if(mathctimer.milliseconds() < 3500){
+            turretController.setTurretMode(AsmitSuriPisya.TurretMode.FIELD_ANGLE);
             turretController.update(follower.getCurrentPath().getLastControlPoint().getPose());
         }else{
-            turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_TARGET);
+            turretController.setTurretMode(AsmitSuriPisya.TurretMode.FIELD_TARGET);
             turretController.update(follower.getCurrentPath().getLastControlPoint().getPose());
         }
         testOp.robotPose = follower.getPose();
         testOp.isAutos = true;
 
+        turretController.setVelocities(follower.getVelocity().getXComponent(),follower.getVelocity().getYComponent(), follower.getAngularVelocity());
 
         telemetry.addData("x", follower.getPose().getX());
         telemetry.addData("y", follower.getPose().getY());
         telemetry.addData("heading", follower.getPose().getHeading());
         telemetry.addData("Tvalue",follower.getCurrentTValue());
+        telemetry.addData("Current RPM: ",niggantroller.getShooterSpeed());
+        telemetry.addData("matchTimer: ",mathctimer.milliseconds());
         telemetry.update();
     }
 

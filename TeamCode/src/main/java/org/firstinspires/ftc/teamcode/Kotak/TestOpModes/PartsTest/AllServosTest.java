@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Kotak.TestOpModes.PartsTest;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -26,7 +27,7 @@ public class AllServosTest extends LinearOpMode {
     public static double servoAngle = 0.5;
     public static double intakeServos = 0.5;
 
-    public static double turretPos = 0.933;
+    public static double turretPos = 0.895;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -65,7 +66,7 @@ public class AllServosTest extends LinearOpMode {
                 rightServo.setPosition(intakeServos);
             }
 
-            if(gamepad1.dpad_right){
+            if(gamepad1.backWasPressed()){
                 turretServoLeft.setPosition(turretPos);
                 turretServoRight.setPosition(turretPos);
             }

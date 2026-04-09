@@ -103,6 +103,10 @@ public class Niggantroller {
         shooterController.sendGraphData(dashboard);
     }
 
+    public double getShooterSpeed(){
+        return shooterController.getCurrentVelocity();
+    }
+
     public void toShootShooter(boolean isShoot){
         isShooting = isShoot;
         if(isShooting){
@@ -115,11 +119,15 @@ public class Niggantroller {
     public void shootBall(boolean toShoot){
         if(toShoot){
             intakeController.setIntakePower(-1 * asmConfig.transferSpeed);
-            stopperController.setStopper(false);
+            setStopper(false);
         }else{
-            stopperController.setStopper(true);
+            setStopper(true);
         }
 
+    }
+
+    public void setStopper(boolean isStopper){
+        stopperController.setStopper(isStopper);
     }
 
     public void updateShooterForDistance(double distance) {

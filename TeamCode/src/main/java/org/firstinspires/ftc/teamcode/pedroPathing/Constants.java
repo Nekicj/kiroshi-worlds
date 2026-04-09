@@ -36,55 +36,57 @@ public class Constants {
             .forwardZeroPowerAcceleration(-27.81031250443453)
             .lateralZeroPowerAcceleration(-55.32570648706519)
 
-            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.03,0.13716983767925867,0.0015299078303725052))
+            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.045,0.1236309619077113,0.001894763258006436
 
-            .translationalPIDFCoefficients(new PIDFCoefficients(
-                    0.28,
-                    0,
-                    0.014,
-                    0.016
             ))
 
-            .translationalPIDFSwitch(9)
-            .secondaryTranslationalPIDFCoefficients(new PIDFCoefficients(
-                    0.06,
-                    0,
-                    0.004,                     //0.004,
-                    0.03                //0.02
-            ))
-            .useSecondaryTranslationalPIDF(true)
-
-            .drivePIDFCoefficients(new FilteredPIDFCoefficients(
-                    0.025,
-                    0,
-                    0.00014,
-                    0.6,
-                    0.02
-            ))
-            .useSecondaryDrivePIDF(true)
-            .secondaryDrivePIDFCoefficients(new FilteredPIDFCoefficients(
-                    0.0042,
-                    0,
-                    0.000002,
-                    0.6,
-                    0.01
-            ))
-
-
-            .useSecondaryHeadingPIDF(true)
-
-            .headingPIDFCoefficients(new PIDFCoefficients(
-                    0.4,
-                    0,
-                    0.001,
-                    0.08
-            ))
-            .secondaryHeadingPIDFCoefficients(new PIDFCoefficients(
-                    1.4, //2.5
-                    0,
-                    0.06,   //0.1
-                    0.0013 //0.0005
-            ))
+//            .translationalPIDFCoefficients(new PIDFCoefficients(
+//                    0.28,
+//                    0,
+//                    0.014,
+//                    0.016
+//            ))
+//
+//            .translationalPIDFSwitch(9)
+//            .secondaryTranslationalPIDFCoefficients(new PIDFCoefficients(
+//                    0.06,
+//                    0,
+//                    0.004,                     //0.004,
+//                    0.03                //0.02
+//            ))
+//            .useSecondaryTranslationalPIDF(true)
+//
+//            .drivePIDFCoefficients(new FilteredPIDFCoefficients(
+//                    0.025,
+//                    0,
+//                    0.00014,
+//                    0.6,
+//                    0.02
+//            ))
+//            .useSecondaryDrivePIDF(true)
+//            .secondaryDrivePIDFCoefficients(new FilteredPIDFCoefficients(
+//                    0.0042,
+//                    0,
+//                    0.000002,
+//                    0.6,
+//                    0.01
+//            ))
+//
+//
+//            .useSecondaryHeadingPIDF(true)
+//
+//            .headingPIDFCoefficients(new PIDFCoefficients(
+//                    0.4,
+//                    0,
+//                    0.001,
+//                    0.08
+//            ))
+//            .secondaryHeadingPIDFCoefficients(new PIDFCoefficients(
+//                    1.4, //2.5
+//                    0,
+//                    0.06,   //0.1
+//                    0.0013 //0.0005
+//            ))
 
             .drivePIDFSwitch(20)
             .headingPIDFSwitch(0.07)
@@ -95,8 +97,10 @@ public class Constants {
 
 
     public static PinpointConstants localizerConstants = new PinpointConstants()
-            .forwardPodY(3.386)
-            .strafePodX(-3.405)
+//            .forwardPodY(3.386)
+//            .strafePodX(-3.405)
+            .forwardPodY(3.264)
+            .strafePodX(-3.019)
             .hardwareMapName("pinpoint")
 //            .yawScalar(1.000477)
 

@@ -24,21 +24,21 @@ public class ShooterControllerPIDVSA {
     private asmServo servor = null;
     private VoltageSensor voltageSensor;
 
-    public static double[] calibDistances = {60,75  ,100};
-    public static double[] calibRPMs =      {1450,1500,1700};
-    public static double[] calibServoPos =  {0   ,0,0.3};
+    public static double[] calibDistances = {40   ,70   ,120  ,140};
+    public static double[] calibRPMs =      {900 ,1200 ,1550 ,1600};
+    public static double[] calibServoPos =  {0  ,0.55    ,1    ,1};
 
     public static boolean useDistanceCompensation = true;
 
     private double directionPos = 0.7;
 
 //    public static xdouble kS = 1.3;
-    public static double kV = 0.0051;
+    public static double kV = 0.0048;
 //    public static double kA = 0.0003;
 
-    public static double kP = 0.045;
+    public static double kP = 0.025;
     public static double kI = 0.0;
-    public static double kD = 0.0;
+    public static double kD = 0.000;
 
     private double targetVelocityRPM = 0;
     private double lastError = 0;
@@ -50,9 +50,8 @@ public class ShooterControllerPIDVSA {
 
     private TelemetryPacket packet = new TelemetryPacket();
 
-    public static double servoClose = 0;
-    public static double servoVeryClose = 0;
-    public static double servoLong = 0;
+    public static double servoClose = 0.5;
+    public static double servoLong = 1;
 
     public enum ServosPos {
         DIRECTION_DOWN(0.6),
@@ -174,6 +173,10 @@ public class ShooterControllerPIDVSA {
         panelsTelemetry.addData("current",currentVelocity);
 
         panelsTelemetry.update();
+    }
+
+    public double getCurrentVelocity(){
+        return Math.abs(-shooterMotorLeft.getVelocity());
     }
 
     public void showTelemetry(Telemetry telemetry) {

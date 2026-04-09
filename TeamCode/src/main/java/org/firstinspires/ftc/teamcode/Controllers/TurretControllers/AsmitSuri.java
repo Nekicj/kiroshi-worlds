@@ -42,7 +42,7 @@ public class AsmitSuri {
 
     public static double MIN_TURRET_ANGLE = -180, MAX_TURRET_ANGLE = 180;
     public static double MIN_SERVO_POS = 0.895;
-    public static double MAX_SERVO_POS = 0.110;
+    public static double MAX_SERVO_POS = 0.105;
     public static double TARGET_X = 35, TARGET_Y = 35;
 
     private double angleOffset = 0;
@@ -91,7 +91,11 @@ public class AsmitSuri {
 
     // ==================== MAIN LOOP ====================
 
-    public void update(Pose robotPose) {
+    public void update(Pose robotPose){
+        update(robotPose,true);
+    }
+
+    public void update(Pose robotPose,boolean isTargeting ) {
         this.robotPose = robotPose;
 
         double currentTime = loopTimer.seconds();
@@ -113,8 +117,9 @@ public class AsmitSuri {
                 updateMovingShotMode();
                 break;
         }
-
-        updateServoPosition(deltaTime);
+        if(isTargeting){
+            updateServoPosition(deltaTime);
+        }
     }
 
     private void updateServoPosition(double deltaTime) {
