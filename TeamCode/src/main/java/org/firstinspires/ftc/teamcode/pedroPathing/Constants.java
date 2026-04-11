@@ -28,15 +28,15 @@ public class Constants {
             .rightFrontMotorDirection(DcMotorSimple.Direction.FORWARD)
             .rightRearMotorDirection(DcMotorSimple.Direction.FORWARD)
 
-            .xVelocity(83.92035729115403)
-            .yVelocity(64.3182916115588);
+            .xVelocity(81.90331550658217)
+            .yVelocity(61.031297578586376);
 
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(12.65)
-            .forwardZeroPowerAcceleration(-27.81031250443453)
-            .lateralZeroPowerAcceleration(-55.32570648706519)
+            .forwardZeroPowerAcceleration(-35.336271425888235)
+            .lateralZeroPowerAcceleration(-72.19544871804803)
 
-            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.045,0.1236309619077113,0.001894763258006436
+            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.19,0.12273752264165066,0.0020948476866379903
 
             ))
 
@@ -97,20 +97,23 @@ public class Constants {
 
 
     public static PinpointConstants localizerConstants = new PinpointConstants()
-//            .forwardPodY(3.386)
-//            .strafePodX(-3.405)
-            .forwardPodY(3.264)
-            .strafePodX(-3.019)
+//            .forwardPodY(-3.21)
+//            .strafePodX(-2.98)
+
+            .forwardPodY(-3.14965)
+            .strafePodX(-2.911920)
+
             .hardwareMapName("pinpoint")
-//            .yawScalar(1.000477)
+//            .yawScalar(1.000477) 0.99747351
+//            .yawScalar(0.99747351)
 
             .encoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD)
 
             .distanceUnit(DistanceUnit.INCH)
 
 
-            .forwardEncoderDirection(GoBildaPinpointDriver.EncoderDirection.FORWARD)
-            .strafeEncoderDirection(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+            .forwardEncoderDirection(GoBildaPinpointDriver.EncoderDirection.REVERSED)
+            .strafeEncoderDirection(GoBildaPinpointDriver.EncoderDirection.FORWARD);
 
 
     public static PathConstraints pathConstraints = new PathConstraints(

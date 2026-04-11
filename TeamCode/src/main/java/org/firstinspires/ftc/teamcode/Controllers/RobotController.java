@@ -74,7 +74,7 @@ package org.firstinspires.ftc.teamcode.Controllers;
                 driveFieldCentric(
                         leftX,
                         leftY,
-                        rightX /turnCoeff,
+                        rightX *turnCoeff,
                         0,
                         headingToTarget
                 );
@@ -82,7 +82,7 @@ package org.firstinspires.ftc.teamcode.Controllers;
                 driveFieldCentric(
                         leftX,
                         leftY,
-                        rightX /turnCoeff,
+                        rightX *turnCoeff,
                         headingController.getCurrentHeading() ,
                         headingToTarget
                 );

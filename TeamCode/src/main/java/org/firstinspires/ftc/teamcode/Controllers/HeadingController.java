@@ -23,7 +23,7 @@ public class HeadingController {
 
     public HeadingController(HardwareMap hardwareMap) {
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
-        initializePinpoint(3.46, -3.405);
+        initializePinpoint(-3, -3.21);
     }
 
     private void initializePinpoint(double offsetX, double offsetY) {
@@ -33,7 +33,7 @@ public class HeadingController {
         pinpoint.resetPosAndIMU();
         pinpoint.setOffsets(offsetX, offsetY, DistanceUnit.INCH);
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
 
         double initialHeading = pinpoint.getHeading(AngleUnit.RADIANS);
         if (Double.isFinite(initialHeading)) {

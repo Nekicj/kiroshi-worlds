@@ -10,14 +10,12 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmServoEx;
 
 @Config
+
 @TeleOp(name="Servos Test",group = "Test")
 public class AllServosTest extends LinearOpMode {
 
     private Servo stopper = null;
     private Servo r_angle = null;
-
-    private Servo leftServo = null;
-    private Servo rightServo = null;
 
     private asmServoEx turretServoLeft = null;
     private asmServoEx turretServoRight = null;
@@ -27,7 +25,7 @@ public class AllServosTest extends LinearOpMode {
     public static double servoAngle = 0.5;
     public static double intakeServos = 0.5;
 
-    public static double turretPos = 0.895;
+    public static double turretPos = 0.5;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -35,11 +33,6 @@ public class AllServosTest extends LinearOpMode {
         stopper = hardwareMap.get(Servo.class,"stopper");
         r_angle = hardwareMap.get(Servo.class,"r_angle");
         r_angle.setDirection(Servo.Direction.REVERSE);
-
-        leftServo = hardwareMap.get(Servo.class,"leftIntake");
-        rightServo = hardwareMap.get(Servo.class,"rightIntake");
-
-        leftServo.setDirection(Servo.Direction.REVERSE);
 
         turretServoRight = new asmServoEx(hardwareMap.servo.get("rightTurret"));
         turretServoRight.setPwmRange(400,2600);
@@ -61,15 +54,10 @@ public class AllServosTest extends LinearOpMode {
                 r_angle.setPosition(servoAngle);
             }
 
-            if(gamepad1.dpad_up){
-                leftServo.setPosition(intakeServos);
-                rightServo.setPosition(intakeServos);
-            }
 
-            if(gamepad1.backWasPressed()){
                 turretServoLeft.setPosition(turretPos);
                 turretServoRight.setPosition(turretPos);
-            }
+
 
 
 

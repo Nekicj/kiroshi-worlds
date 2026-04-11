@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
-import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuri;
+import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitBackup;
 import org.firstinspires.ftc.teamcode.OpModes.TeleOp.testOp;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.AutoAction;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.Lambda;
@@ -23,41 +23,41 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import java.util.LinkedList;
 import java.util.Queue;
 
-@Autonomous(name = "21AutoTuganJer", group = "1")
-public class Auto21TuganJer extends OpMode {
+@Autonomous(name = "CloseAuto18", group = "1")
+public class MuzhickayaAuto18 extends OpMode {
     private Follower follower;
     private Queue<AutoAction> actions = new LinkedList<>();
     private AutoAction currentAction = null;
     private Niggantroller niggantroller=null;
-    private AsmitSuri turretController = null;
+    private AsmitBackup turretController = null;
     private ElapsedTime mathctimer = null;
     private boolean isBlue = false;
 
-    private PathChain START_TO_TAKE2,TAKE2_TO_SCORE,SCORE_TO_GATE,GATE_TAKE,GATE_OPEN,GATE_TO_SCORE,GATE_TO_SCORE_LEAVE,SCORE_TO_TAKE1,TAKE1_TO_SCORE, SCORE_TO_TAKE3, TAKE3_TO_SCORE,TAKE3_TO_AFTERAUTO;
+    private PathChain START_TO_TAKE2,TAKE2_TO_SCORE,SCORE_TO_GATE,GATE_TAKE,GATE_OPEN,GATE_TO_SCORE_LEAVE, GATE_TO_SCORE,SCORE_TO_TAKE1,TAKE1_TO_SCORE, SCORE_TO_TAKE3, TAKE3_TO_SCORE,TAKE3_TO_AFTERAUTO;
 
-    private double timeToShoot = 0.30;
+    private double timeToShoot = 0.4;
 
     @Override
     public void start(){
         nextAction();
         mathctimer.reset();
-        niggantroller.intakeEpt(-1);
+        niggantroller.intakePower(-1);
     }
 
     @Override
     public void init() {
-        turretController = new AsmitSuri();
+        turretController = new AsmitBackup();
         turretController.initialize(hardwareMap,"leftTurret","rightTurret");
-        turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_TARGET);
+        turretController.setTurretMode(AsmitBackup.TurretMode.FIELD_TARGET);
 
         isBlue = asmConfig.isBlue;
 
         if(!isBlue){
             turretController.setFieldAngleTarget(37);
-            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY());
+            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY()+10);
         }else{
             turretController.setFieldAngleTarget(-37);
-            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY());
+            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY()-10);
         }
 
 
@@ -68,23 +68,36 @@ public class Auto21TuganJer extends OpMode {
         niggantroller.shootBall(false);
 //        isBlue = amConfig.isBlue;
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(FieldConstants.Red.Start.CLOSE_GATE_FACED);
+        follower.setStartingPose(FieldConstants.Red.Start.CLOSE_LEGAL);
 //        follower.setPose(new Pose(0, 0, 0));
         follower.setMaxPower(1);
         turretController.update(follower.getPose());
 
         buildPaths();
+//        asmConfig.transferSpeed = 0.85;
 
 
         // ======================================ACTIONS============================================
         MoveWithTriggersAndFinish startToScore = new MoveWithTriggersAndFinish(follower,START_TO_TAKE2,0.95);
-        startToScore.addTrigger(0.05,() ->niggantroller.shootBall(true));
-        startToScore.addTrigger(0.3,()->
+        startToScore.addTrigger(0.05,
+                () ->niggantroller.shootBall(true,0.85));
+        startToScore.addTrigger(0.2,()->
         {
             niggantroller.shootBall(false);
+            niggantroller.setStopper(true);
             turretController.setFieldAngleTarget(asmConfig.targetTurretCloseFieldCentricAuto);
-//            niggantroller.intakeEpt(-1);
-            niggantroller.toShootShooter(false);
+            niggantroller.setShooterVelocity(asmConfig.motorVelocityClose);
+
+            if(!isBlue){
+                turretController.setFieldAngleTarget(35);
+                turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY());
+            }else{
+                turretController.setFieldAngleTarget(-35);
+//                asmConfig.transferSpeed = 0.67;
+                turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY());
+            }
+
+            niggantroller.setDirectionPos(0.6);
         });
 
 
@@ -93,25 +106,25 @@ public class Auto21TuganJer extends OpMode {
 
         actions.add(new Lambda(()->{
             niggantroller.toShootShooter(true);
-//            niggantroller.intakeEpt(-1); // on
             niggantroller.shootBall(false);
-//            sleep(1000);
 
         }));
         actions.add(startToScore);
-        actions.add(new Lambda(
-                ()->{
+
+
+
+        MoveWithTriggersAndFinish take2ToScore = new MoveWithTriggersAndFinish(follower,TAKE2_TO_SCORE,0.95);
+        startToScore.addTrigger(0.4,
+                () -> {
                     niggantroller.toShootShooter(true);
-//                    niggantroller.intakeEpt(-1); //off
-                }
-        ));
-        actions.add(moveToTValue(TAKE2_TO_SCORE,0.95));
-//        actions.add(wait(0.05));
+                });
+
+        actions.add(take2ToScore);
+
+
         actions.add(new Lambda(
                 ()->{
-//                    follower.holdPoint(FieldConstants.Red.SCORE_POSE_GATE_FACED);
-                    niggantroller.shootBall(true);
-//                    niggantroller.intakeEpt(-1);//on
+                    niggantroller.shootBall(true,0.85);
 
                 }
         ));
@@ -120,20 +133,20 @@ public class Auto21TuganJer extends OpMode {
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(false);
-                    niggantroller.intakeEpt(0);
                     niggantroller.toShootShooter(false);
                 }
         ));
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.intakeEpt(-1);
+                    niggantroller.intakePower(-1);
                 }
         ));
         actions.add(moveToTValue(SCORE_TO_GATE,0.95));
-        actions.add(wait(0.2));
+        actions.add(wait(0.22));
 
-        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.3,null));
-        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.45,null));
+        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.45,null));
+        actions.add(wait(0.2));
+        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.3,null));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.toShootShooter(true);
@@ -141,13 +154,19 @@ public class Auto21TuganJer extends OpMode {
         ));
 
         MoveWithTriggersAndFinish gateToScore = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,0.95);
-        gateToScore.addTrigger(0.2,()->niggantroller.intakeEpt(0));
+        gateToScore.addTrigger(0.3,()->niggantroller.intakePower(0));
 
         actions.add(gateToScore);
 //        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
+
+
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.shootBall(true);
+                    niggantroller.shootBall(true,0.85);
 
                 }
         ));
@@ -155,6 +174,7 @@ public class Auto21TuganJer extends OpMode {
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(false);
+                    niggantroller.intakePower(-1);
                     niggantroller.toShootShooter(false);
                 }
         ));
@@ -164,15 +184,17 @@ public class Auto21TuganJer extends OpMode {
         actions.add(new Lambda(
                 ()->{
                     niggantroller.toShootShooter(true);
-                    niggantroller.intakeEpt(0);
                 }
         ));
         actions.add(moveToTValue(TAKE1_TO_SCORE,0.95));
-//        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
 
-                    niggantroller.shootBall(true);
+                    niggantroller.shootBall(true,0.85);
                 }
         ));
         actions.add(wait(timeToShoot));
@@ -181,20 +203,20 @@ public class Auto21TuganJer extends OpMode {
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(false);
-                    niggantroller.intakeEpt(0);
                     niggantroller.toShootShooter(false);
                 }
         ));
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.intakeEpt(-1);
+                    niggantroller.intakePower(-1);
                 }
         ));
         actions.add(moveToTValue(SCORE_TO_GATE,0.95));
-        actions.add(wait(0.2));
+        actions.add(wait(0.22));
 
-        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.1,null));
-        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.35,null));
+        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.45,null));
+        actions.add(wait(0.2));
+        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.3,null));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.toShootShooter(true);
@@ -203,16 +225,22 @@ public class Auto21TuganJer extends OpMode {
         ));
 
         MoveWithTriggersAndFinish gateToScore2 = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,0.95);
-        gateToScore.addTrigger(0.2,()->niggantroller.intakeEpt(0));
+        gateToScore2.addTrigger(0.3,()->niggantroller.intakePower(0));
 
         actions.add(gateToScore2);
+        actions.add(new Lambda(()->{
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.shootBall(true);
+                    niggantroller.shootBall(true,0.85);
 
                 }
         ));
         actions.add(wait(timeToShoot));
+
+
 
 
 
@@ -221,21 +249,20 @@ public class Auto21TuganJer extends OpMode {
                 ()->{
                     niggantroller.shootBall(false);
                     niggantroller.toShootShooter(false);
-                    niggantroller.intakeEpt(0);
 
                 }
         ));
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.intakeEpt(-1);
+                    niggantroller.intakePower(-1);
                 }
         ));
         actions.add(moveToTValue(SCORE_TO_GATE,0.95));
-        actions.add(wait(0.2));
+        actions.add(wait(0.22));
 
-        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.6,null));
-        actions.add(wait(0.35));
-        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.6,null));
+        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.45,null));
+        actions.add(wait(0.2));
+        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.3,null));
         actions.add(new Lambda(
                 ()->{
                     niggantroller.toShootShooter(true);
@@ -243,72 +270,39 @@ public class Auto21TuganJer extends OpMode {
         ));
 //ramazan gay i dura
         MoveWithTriggersAndFinish gateToScore3 = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,0.95);
-        gateToScore.addTrigger(0.2,()->niggantroller.intakeEpt(0));
+        gateToScore3.addTrigger(0.3,()->niggantroller.intakePower(0));
 
         actions.add(gateToScore3);
-//        actions.add(wait(0.05));
+        actions.add(new Lambda(()->{
+            niggantroller.setStopper(false);
+        }));
+        actions.add(wait(0.05));
         actions.add(new Lambda(
                 ()->{
-                    niggantroller.shootBall(true);
+                    niggantroller.shootBall(true,0.85);
 
                 }
         ));
         actions.add(wait(timeToShoot));
 
-
-        // GATE 4
         actions.add(new Lambda(
                 ()->{
                     niggantroller.shootBall(false);
-                    niggantroller.toShootShooter(false);
-                    niggantroller.intakeEpt(0);
 
                 }
         ));
-        actions.add(new Lambda(
-                ()->{
-                    niggantroller.intakeEpt(-1);
-                }
-        ));
-        actions.add(moveToTValue(SCORE_TO_GATE,0.95));
-        actions.add(wait(0.2));
-
-        actions.add(new MoveUntilTime(follower, GATE_OPEN,1.6,null));
-        actions.add(wait(0.35));
-        actions.add(new MoveUntilTime(follower,GATE_TAKE,0.6,null));
-        actions.add(new Lambda(
-                ()->{
-                    niggantroller.toShootShooter(true);
-                }
-        ));
-//ramazan gay i dura
-        MoveWithTriggersAndFinish gateToScore4 = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,0.95);
-        gateToScore.addTrigger(0.2,()->niggantroller.intakeEpt(0));
-
-        actions.add(gateToScore3);
-//        actions.add(wait(0.05));
-        actions.add(new Lambda(
-                ()->{
-                    niggantroller.shootBall(true);
-
-                }
-        ));
-        actions.add(wait(timeToShoot));
 
 
-        actions.add(new Lambda(
-                ()->{
-                    niggantroller.shootBall(false);
-                }
-        ));
+
         actions.add(moveToTValue(TAKE3_TO_AFTERAUTO,0.95));
 
 
-
+        niggantroller.setShooterVelocity(asmConfig.motorVelocityClose);
+        niggantroller.setDirectionPos(0.6);
 
 
         telemetry.addData("isBlue: ",isBlue);
-          telemetry.update();
+        telemetry.update();
     }
 
 
@@ -355,28 +349,31 @@ public class Auto21TuganJer extends OpMode {
             }
         }
 
-        if(mathctimer.milliseconds() > 31000){
+        if(mathctimer.milliseconds() > 32200){
             follower.breakFollowing();
             follower.deactivateAllPIDFs();
-            niggantroller.intakeEpt(0);
+            niggantroller.intakePower(0);
             niggantroller.toShootShooter(false);
         }
 
-        if(mathctimer.milliseconds() < 2500){
-            turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_ANGLE);
-            turretController.update(follower.getCurrentPath().getLastControlPoint().getPose());
+        if(mathctimer.milliseconds() < 3500){
+            turretController.setTurretMode(AsmitBackup.TurretMode.FIELD_TARGET);
+            turretController.update(follower.getPose());
         }else{
-            turretController.setTurretMode(AsmitSuri.TurretMode.FIELD_TARGET);
+            turretController.setTurretMode(AsmitBackup.TurretMode.FIELD_TARGET);
             turretController.update(follower.getCurrentPath().getLastControlPoint().getPose());
         }
         testOp.robotPose = follower.getPose();
         testOp.isAutos = true;
 
+        turretController.setVelocities(follower.getVelocity().getXComponent(),follower.getVelocity().getYComponent(), follower.getAngularVelocity());
 
         telemetry.addData("x", follower.getPose().getX());
         telemetry.addData("y", follower.getPose().getY());
         telemetry.addData("heading", follower.getPose().getHeading());
         telemetry.addData("Tvalue",follower.getCurrentTValue());
+        telemetry.addData("Current RPM: ",niggantroller.getShooterSpeed());
+        telemetry.addData("matchTimer: ",mathctimer.milliseconds());
         telemetry.update();
     }
 
@@ -449,12 +446,12 @@ public class Auto21TuganJer extends OpMode {
             TAKE3_TO_SCORE = follower.pathBuilder()
                     .addPath(new BezierLine(FieldConstants.Red.Take3.FINAL,FieldConstants.Red.SCORE_POSE_GATE_FACED))
                     .setConstantHeadingInterpolation(FieldConstants.Red.Take3.FINAL.getHeading())
-
                     .build();
+
 
             TAKE3_TO_AFTERAUTO = follower.pathBuilder()
                     .addPath(new BezierLine(FieldConstants.Red.Take3.FINAL,FieldConstants.Red.TARGET_AFTER_AUTO))
-                    .setConstantHeadingInterpolation(FieldConstants.Red.TARGET_AFTER_AUTO.getHeading())
+                    .setConstantHeadingInterpolation(0)
 
                     .build();
 
@@ -487,6 +484,7 @@ public class Auto21TuganJer extends OpMode {
             GATE_TAKE = follower.pathBuilder()
                     .addPath(new BezierLine(FieldConstants.Blue.GATE_TAKE,FieldConstants.Blue.GATE_SOSAT))
                     .setLinearHeadingInterpolation(FieldConstants.Blue.GATE_TAKE.getHeading(),FieldConstants.Blue.GATE_SOSAT.getHeading())
+
 
                     .build();
 
@@ -521,12 +519,11 @@ public class Auto21TuganJer extends OpMode {
             TAKE3_TO_SCORE = follower.pathBuilder()
                     .addPath(new BezierLine(FieldConstants.Blue.Take3.FINAL,FieldConstants.Blue.SCORE_POSE_GATE_FACED))
                     .setConstantHeadingInterpolation(FieldConstants.Blue.Take3.FINAL.getHeading())
-
                     .build();
 
             TAKE3_TO_AFTERAUTO = follower.pathBuilder()
                     .addPath(new BezierLine(FieldConstants.Blue.Take3.FINAL,FieldConstants.Blue.TARGET_AFTER_AUTO))
-                    .setConstantHeadingInterpolation(FieldConstants.Blue.TARGET_AFTER_AUTO.getHeading())
+                    .setConstantHeadingInterpolation(0)
 
                     .build();
 
@@ -536,3 +533,23 @@ public class Auto21TuganJer extends OpMode {
 
     }
 }
+
+/*
+              ___
+            /  |  \
+           |   |   |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+          /        \
+         /          \
+        /     /\     \
+        \____/  \____/
+
+ */

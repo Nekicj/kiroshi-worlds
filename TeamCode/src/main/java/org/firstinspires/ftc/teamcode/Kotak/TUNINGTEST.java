@@ -6,16 +6,17 @@ import com.pedropathing.geometry.BezierLine;
 import com.pedropathing.geometry.Pose;
 import com.pedropathing.paths.PathChain;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
-import org.firstinspires.ftc.teamcode.Controllers.ShooterControllerPIDVSA;
+import org.firstinspires.ftc.teamcode.Controllers.ShooterController;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmConfig;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 @Config
-
+@Disabled
 @Autonomous(name= "TUNNIG",group = "comp")
 public class TUNINGTEST extends OpMode {
     private enum PathStates{
@@ -168,14 +169,14 @@ public class TUNINGTEST extends OpMode {
             niggantroller.setShooterVelocity(asmConfig.motorVelocityLong);
             follower.setStartingPose(new Pose(0,0,0));
             follower.setPose(new Pose(0,0,0));
-            niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
+            niggantroller.setDirectionPos(ShooterController.servoLong);
 //            turretController.setTurretMode(TurretControllerLLHeadTrack.TurretMode.ROBOT_RELATIVE);
 //                    turretController.setFieldAngleTarget(270);
 //            turretController.setRobotRelativeAngle(0);;
         }else{
             niggantroller.setShooterVelocity(asmConfig.motorVelocityLong);
             follower.setStartingPose(new Pose(0,0,0));
-            niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
+            niggantroller.setDirectionPos(ShooterController.servoLong);
             follower.setPose(new Pose(0,0,0));
 //            turretController.setTurretMode(TurretControllerLLHeadTrack.TurretMode.ROBOT_RELATIVE);
 //                    turretController.setFieldAngleTarget(270);
@@ -189,7 +190,7 @@ public class TUNINGTEST extends OpMode {
         actionTimer.reset();
         setPathState(PathStates.START);
 
-        niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoClose);
+        niggantroller.setDirectionPos(ShooterController.servoClose);
 
         buildPaths();
 
@@ -216,7 +217,7 @@ public class TUNINGTEST extends OpMode {
 
     public void loop(){
         updatePaths();
-        niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
+        niggantroller.setDirectionPos(ShooterController.servoLong);
 
 
 

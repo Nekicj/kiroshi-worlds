@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.Controllers;
 
-import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -18,15 +17,15 @@ import org.firstinspires.ftc.teamcode.Utils.Components.asmServo;
 import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 
 @Configurable
-public class ShooterControllerPIDVSA {
+public class ShooterController {
     private DcMotorEx shooterMotorLeft;
     private DcMotorEx shooterMotorRight;
     private asmServo servor = null;
     private VoltageSensor voltageSensor;
 
-    public static double[] calibDistances = {40   ,70   ,120  ,140};
-    public static double[] calibRPMs =      {900 ,1200 ,1550 ,1600};
-    public static double[] calibServoPos =  {0  ,0.55    ,1    ,1};
+    public static double[] calibDistances = {50   ,70   ,79   ,90    ,100    ,110    , 125 ,135  ,140  ,150};
+    public static double[] calibRPMs =      {1000 ,1150 ,1165 ,1220  ,1265   ,1350   ,1470 ,1480 ,1490 ,1520};
+    public static double[] calibServoPos =  {0.2  ,0.6  ,0.6  , 0.7  ,0.7    ,0.7    ,0.7  ,0.7    ,0.7    ,0.7};
 
     public static boolean useDistanceCompensation = true;
 
@@ -38,7 +37,7 @@ public class ShooterControllerPIDVSA {
 
     public static double kP = 0.025;
     public static double kI = 0.0;
-    public static double kD = 0.000;
+    public static double kD = 0.0;
 
     private double targetVelocityRPM = 0;
     private double lastError = 0;
@@ -50,8 +49,8 @@ public class ShooterControllerPIDVSA {
 
     private TelemetryPacket packet = new TelemetryPacket();
 
-    public static double servoClose = 0.5;
-    public static double servoLong = 1;
+    public static double servoClose = 0.6;
+    public static double servoLong = 0.7;
 
     public enum ServosPos {
         DIRECTION_DOWN(0.6),
@@ -178,6 +177,7 @@ public class ShooterControllerPIDVSA {
     public double getCurrentVelocity(){
         return Math.abs(-shooterMotorLeft.getVelocity());
     }
+    public double getTargetVelocityRPM(){return this.targetVelocityRPM;}
 
     public void showTelemetry(Telemetry telemetry) {
         double currentVelocity = Math.abs(-shooterMotorLeft.getVelocity());

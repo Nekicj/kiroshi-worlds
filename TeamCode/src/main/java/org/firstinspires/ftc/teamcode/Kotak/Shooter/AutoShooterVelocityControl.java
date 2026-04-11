@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.Controllers.ShooterControllerPIDVSA;
+import org.firstinspires.ftc.teamcode.Controllers.ShooterController;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmGamepadEx;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -32,7 +32,7 @@ public class AutoShooterVelocityControl extends LinearOpMode {
 
     private Follower follower;
     private asmGamepadEx driver1;
-    private ShooterControllerPIDVSA shooterController;
+    private ShooterController shooterController;
 
     private boolean autoShooterEnabled = true;
     private boolean shooterActive = false;
@@ -71,7 +71,7 @@ public class AutoShooterVelocityControl extends LinearOpMode {
         follower.startTeleopDrive(true);
         follower.setStartingPose(new Pose(0, 0, 0));
 
-        shooterController = new ShooterControllerPIDVSA();
+        shooterController = new ShooterController();
         shooterController.initialize(
                 hardwareMap,
                 "shooter_left",
@@ -199,7 +199,7 @@ public class AutoShooterVelocityControl extends LinearOpMode {
         }
 
         if (gamepad1.right_bumper) {
-            double currentPos = ShooterControllerPIDVSA.ServosPos.DIRECTION_UP.getPos();
+            double currentPos = ShooterController.ServosPos.DIRECTION_UP.getPos();
             if (gamepad1.dpad_up) {
                 currentPos += 0.01;
                 sleep(100);

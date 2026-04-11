@@ -8,7 +8,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 
 @TeleOp(name = "Base test",group = "Test")
-@Disabled
 public class BaseTest extends LinearOpMode {
 
     DcMotor Lfront = null;
@@ -30,35 +29,35 @@ public class BaseTest extends LinearOpMode {
         Lback.setDirection(DcMotorSimple.Direction.FORWARD);
         Rback.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        Lfront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        Rfront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        Lback.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        Rback.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        Lfront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        Rfront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        Lback.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        Rback.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         waitForStart();
         while(opModeIsActive()){
-            if(gamepad1.rightBumperWasReleased()){
+            if(gamepad1.right_trigger > 0.15){
                 Lfront.setPower(1);
             }else{
-                Lfront.setPower(0);
+
             }
 
-            if(gamepad1.leftBumperWasReleased()){
+            if(gamepad1.right_bumper){
                 Rfront.setPower(1);
             }else{
-                Rfront.setPower(0);
+
             }
 
-            if(gamepad2.rightBumperWasReleased()){
+            if(gamepad1.left_trigger > 0.15){
                 Lback.setPower(1);
             }else{
-                Lback.setPower(0);
+
             }
 
-            if(gamepad2.leftBumperWasReleased()){
+            if(gamepad1.left_bumper){
                 Rback.setPower(1);
             }else{
-                Rback.setPower(0);
+
             }
 
 

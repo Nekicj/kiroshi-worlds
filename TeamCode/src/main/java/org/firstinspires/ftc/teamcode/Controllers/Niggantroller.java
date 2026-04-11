@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.Controllers;
 
-import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -12,18 +11,18 @@ import org.firstinspires.ftc.teamcode.Utils.Components.asmConfig;
 public class Niggantroller {
     private double intakeDirection = 0;
     private IntakeController intakeController;
-    private ShooterControllerPIDVSA shooterController;
+    private ShooterController shooterController;
     private CommandScheduler outtakeScheduler;
     private StopperController stopperController;
 
     public Niggantroller(HardwareMap hardwareMap,Telemetry newTelemetry){
         intakeController = new IntakeController();
-        shooterController = new ShooterControllerPIDVSA();
+        shooterController = new ShooterController();
         outtakeScheduler = new CommandScheduler();
         stopperController = new StopperController();
 
         intakeController.initialize(hardwareMap,"intake1","intake2","leftIntake","rightIntake");
-        shooterController.initialize(hardwareMap,"shooter_l","shooter_r","r_angle",ShooterControllerPIDVSA.servoClose);
+        shooterController.initialize(hardwareMap,"shooter_l","shooter_r","r_angle", ShooterController.servoClose);
         stopperController.initialize(hardwareMap,"stopper",false);
     }
 
@@ -54,6 +53,11 @@ public class Niggantroller {
     public void showTelemetry(Telemetry telemetry){
         intakeController.showTelemetry(telemetry);
         telemetry.update();
+    }
+
+
+    public void intakePower(int intakeState){
+        intakeController.setIntakePower(intakeState);
     }
 
 
@@ -106,6 +110,8 @@ public class Niggantroller {
     public double getShooterSpeed(){
         return shooterController.getCurrentVelocity();
     }
+    public double getTargetSpeed(){return shooterController.getTargetVelocityRPM();
+    }
 
     public void toShootShooter(boolean isShoot){
         isShooting = isShoot;
@@ -116,13 +122,18 @@ public class Niggantroller {
         }
     }
 
-    public void shootBall(boolean toShoot){
+    public void shootBall(boolean toShoot,double transferSpeed){
         if(toShoot){
-            intakeController.setIntakePower(-1 * asmConfig.transferSpeed);
+            intakeController.setIntakePower(-1 * transferSpeed);
             setStopper(false);
         }else{
             setStopper(true);
         }
+
+    }
+
+    public void shootBall(boolean toShoot){
+        shootBall(toShoot,asmConfig.transferSpeed);
 
     }
 

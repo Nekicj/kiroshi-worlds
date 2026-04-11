@@ -1,12 +1,5 @@
 /**
- * @author Nekicj - 27674 Always Kiroshi
- *
- * AsmitSuri v2 — Turret controller with:
- *   • EMA-smoothed velocities (убирает шум одометрии)
- *   • Acceleration estimation (учитывает инерцию при торможении/разгоне)
- *   • Iterative flight-time solver (3 итерации = точная компенсация движения)
- *   • Deceleration detection (демпфирует lead при резкой остановке)
- *   • EMA-smoothed output angle (убирает дрожание сервы)
+ * @author Nekicj - 27674 Kiroshi
  */
 
 package org.firstinspires.ftc.teamcode.Controllers.TurretControllers;
@@ -26,108 +19,63 @@ public class AsmitSuriPisya {
     private asmServoEx turretServoLeft;
     private asmServoEx turretServoRight;
 
-    // ==================== ROBOT STATE ====================
 
-    private Pose robotPose = new Pose(0, 0, 0);
+    public static double VEL_SMOOTH = 1.0;
+
+
+    public static double LINEAR_LEAD_GAIN = 1.0;
+
+
+    public static double[] CALIB_DIST       = {60,    75,    90,    105,   120,   135,   140,   152};
+    public static double[] CALIB_FLIGHTTIME = {0.57,  0.76,  0.72,  0.72,  0.85,  0.93,  0.80,  0.89};
+
+    // 34.7начало 5.10 конец 5.8
+    // 60  начало 1.26 конец 1.83
+    // 75  начало 1.19 конец 1.95
+    // 90  начало 1.13 конец 1.85
+    // 105 начало 0.72 конец 1.44
+    // 120 начало 1.11 конец 1.96
+    // 135 начало 1.26 конец 2.19
+    // 140 начало 0.62 конец 1.42
+    // 152 начало 0.93 конец 1.82
+
+    public static double MIN_SERVO_POS = 0.89;
+    public static double MAX_SERVO_POS = 0.094;
+    public static double TARGET_X      = 35;
+    public static double TARGET_Y      = 35;
+    public static double tolerance     = 0.5;
+
+    private Pose   robotPose   = new Pose(0, 0, 0);
 
     private double rawVelX = 0, rawVelY = 0, rawAngVel = 0;
 
-    private double smoothVelX = 0, smoothVelY = 0, smoothAngVel = 0;
+    private double smoothVelX = 0, smoothVelY = 0;
 
-    private double smoothAccelX = 0, smoothAccelY = 0;
+    private double angVelForTelemetry = 0;
 
-    private final ElapsedTime globalTimer = new ElapsedTime();
-    private double lastLoopTime  = 0;
-    private double lastVelTime   = 0;
+    private double ballSpeedInchPerSec = 60.0;
 
-    // ==================== TUNABLE PARAMS (FTC Dashboard) ====================
+    private double targetAngle   = 0;
+    private double outputAngle   = 0;
+    private double fieldAngleTgt = 0;
+    private boolean firstUpdate  = true;
 
-    /** Сглаживание входных скоростей. 1.0 = без фильтра, 0.1 = сильный фильтр */
-    public static double VEL_ALPHA   = 0.30;
-
-    /** Сглаживание ускорения. Меньше = медленнее реагирует, меньше шума */
-    public static double ACCEL_ALPHA = 0.12;
-
-    /**
-     * Сглаживание выходного угла. 1.0 = без сглаживания (быстро, но дрожит),
-     * 0.3 = плавно (небольшая задержка, зато стабильно)
-     */
-    public static double ANGLE_ALPHA = 0.45;
-
-    /** Сколько итераций делает решатель времени полёта (3 — достаточно) */
-    public static int ITERATION_COUNT = 3;
-
-    /** Скорость снаряда в дюймах/сек */
-    public static double BALL_SPEED = 4.0;
-
-    /** Ограничения времени полёта */
-    public static double MIN_FLIGHT_TIME = 0.08;
-    public static double MAX_FLIGHT_TIME = 0.35;
-
-    /**
-     * Насколько ускорение влияет на предсказание.
-     * 0 = игнорировать ускорение (старое поведение),
-     * 1 = полная кинематика (учитывать ускорение)
-     */
-    public static double ACCEL_LEAD_GAIN = 0.6;
-
-    /**
-     * При резком торможении: пороговое ускорение (in/s²) выше которого
-     * считаем что робот "резко тормозит"
-     */
-    public static double DECEL_THRESHOLD = 20.0;
-
-    /**
-     * Коэффициент демпфирования lead при резком торможении.
-     * 0 = полностью убрать lead, 1 = не демпфировать
-     */
-    public static double DECEL_DAMP = 0.4;
-
-    /** Lookahead для FIELD_TARGET и FIELD_ANGLE режимов */
-    public static double STATIC_PREDICTION_TIME = 0.10;
-
-    // Лимиты турели
-    public static double MIN_TURRET_ANGLE = -180;
-    public static double MAX_TURRET_ANGLE =  180;
-    public static double MIN_SERVO_POS    = 0.895;
-    public static double MAX_SERVO_POS    = 0.105;
-
-    // Цель (обновляется через setTargetPoint)
-    public static double TARGET_X = 35, TARGET_Y = 35;
-
-    public static double tolerance = 0.5;
-
-    // ==================== INTERNAL STATE ====================
-
-    private double angleOffset        = 0;
-    private double targetTurretAngle  = 0;   // рассчитанный целевой угол
-    private double smoothedOutAngle   = 0;   // сглаженный выходной угол
-    private double currentServoAngle  = 0;   // то что реально подаётся на серву
-    private double fieldAngleTarget   = 0;
-    private boolean firstUpdate       = true;
-
-    // Для телеметрии
-    private double lastDistToTarget   = 0;
-    private double lastFutureDist     = 0;
-    private double lastFlightTime     = 0;
-    private double lastAbsAccel       = 0;
-    private boolean isDecelerating    = false;
-    private double lastPredRobotX     = 0;
-    private double lastPredRobotY     = 0;
-
-    // ==================== MODES ====================
+    private final ElapsedTime timer = new ElapsedTime();
+    private double lastVelTime = 0;
+    private double dbgFlightTime = 0;
+    private double dbgDist       = 0;
+    private double dbgPredX      = 0;
+    private double dbgPredY      = 0;
 
     public enum TurretMode {
-        FIELD_TARGET,   // Наводка на цель, стоя/медленно (lookahead по скорости)
-        FIELD_ANGLE,    // Фиксированный угол относительно поля
-        ROBOT_RELATIVE, // Угол относительно робота (ручной)
-        MANUAL,         // Полностью ручной
-        MOVING_SHOT     // Lead-compensation в движении (итеративный решатель)
+        FIELD_TARGET,
+        FIELD_ANGLE,
+        MOVING_SHOT,
+        MANUAL
     }
 
     private TurretMode currentMode = TurretMode.FIELD_TARGET;
 
-    // ==================== INITIALIZATION ====================
 
     public void initialize(HardwareMap hardwareMap, String leftServoName, String rightServoName) {
         turretServoRight = new asmServoEx(hardwareMap.servo.get("rightTurret"));
@@ -138,278 +86,203 @@ public class AsmitSuriPisya {
         turretServoLeft.setDirection(Servo.Direction.FORWARD);
         turretServoLeft.setPwmRange(400, 2600);
 
-        globalTimer.reset();
-        lastLoopTime = 0;
-        lastVelTime  = 0;
-        firstUpdate  = true;
+        timer.reset();
+        lastVelTime = 0;
+        firstUpdate = true;
     }
 
-    // ==================== VELOCITY INPUT ====================
 
-    /**
-     * Вызывать КАЖДЫЙ луп ДО update().
-     * Принимает сырые скорости с одометрии, фильтрует, считает ускорение.
-     */
+    public void setBallSpeed(double ballSpeed) {
+        ballSpeedInchPerSec = ballSpeed;
+    }
+
+    public void setCloseVelComp(){
+        VEL_SMOOTH = 1;
+        LINEAR_LEAD_GAIN = 1;
+    }
+
+    public void setFarVelComp(){
+        VEL_SMOOTH = 0;
+        LINEAR_LEAD_GAIN = 0;
+    }
+
+    private double getBallSpeedByDistance(){
+        return dbgDist+1;
+    }
+
     public void setVelocities(double velX, double velY, double angVel) {
-        rawVelX   = velX;
-        rawVelY   = velY;
-        rawAngVel = angVel;
+        rawVelX            = velX;
+        rawVelY            = velY;
+        rawAngVel          = angVel;
+        angVelForTelemetry = angVel;
 
-        double now = globalTimer.seconds();
+        double now = timer.seconds();
         double dt  = now - lastVelTime;
         lastVelTime = now;
+        if (dt <= 0 || dt > 0.15) dt = 0.02;
 
-        if (dt > 0 && dt < 0.15) {
-            // Сырое ускорение = (новая_сглаженная - старая_сглаженная) / dt
-            // Считаем ДО обновления smoothVel, чтобы получить разность
-            double rawAccelX = (velX - smoothVelX) / dt;
-            double rawAccelY = (velY - smoothVelY) / dt;
-
-            // Сглаживаем ускорение
-            smoothAccelX = ACCEL_ALPHA * rawAccelX + (1.0 - ACCEL_ALPHA) * smoothAccelX;
-            smoothAccelY = ACCEL_ALPHA * rawAccelY + (1.0 - ACCEL_ALPHA) * smoothAccelY;
-        }
-
-        // Сглаживаем скорость
-        smoothVelX   = VEL_ALPHA * velX   + (1.0 - VEL_ALPHA) * smoothVelX;
-        smoothVelY   = VEL_ALPHA * velY   + (1.0 - VEL_ALPHA) * smoothVelY;
-        smoothAngVel = VEL_ALPHA * angVel + (1.0 - VEL_ALPHA) * smoothAngVel;
-
-        // Обнаружение резкого торможения
-        lastAbsAccel  = Math.hypot(smoothAccelX, smoothAccelY);
-        isDecelerating = lastAbsAccel > DECEL_THRESHOLD;
+        smoothVelX = VEL_SMOOTH * velX + (1.0 - VEL_SMOOTH) * smoothVelX;
+        smoothVelY = VEL_SMOOTH * velY + (1.0 - VEL_SMOOTH) * smoothVelY;
     }
-
-    // ==================== MAIN UPDATE ====================
 
     public void update(Pose robotPose) {
         update(robotPose, true);
     }
 
-    public void update(Pose robotPose, boolean isTargeting) {
+    public void update(Pose robotPose, boolean applyToServos) {
         this.robotPose = robotPose;
 
-        double now       = globalTimer.seconds();
-        double deltaTime = now - lastLoopTime;
-        lastLoopTime = now;
-        if (deltaTime <= 0 || deltaTime > 0.15) deltaTime = 0.02;
-
         switch (currentMode) {
-            case FIELD_TARGET:   updateFieldTargetMode();   break;
-            case FIELD_ANGLE:    updateFieldAngleMode();    break;
-            case MOVING_SHOT:    updateMovingShotMode();    break;
-            case ROBOT_RELATIVE:
-            case MANUAL:
-            default:
-                break;
+            case MOVING_SHOT:  computeMovingShot();  break;
+            case FIELD_TARGET: computeFieldTarget(); break;
+            case FIELD_ANGLE:  computeFieldAngle();  break;
+            default: break;
         }
 
-        if (isTargeting) {
-            applyServoPosition();
+        if (applyToServos) {
+            applyServo();
         }
     }
 
-    // ==================== SERVO OUTPUT ====================
 
-    private void applyServoPosition() {
-        // Инициализация: первый раз прыгаем сразу без сглаживания
-        if (firstUpdate) {
-            smoothedOutAngle = targetTurretAngle;
-            firstUpdate = false;
-        } else {
-            // EMA по выходному углу — убирает дрожание от шума одометрии
-            // Нормализуем разность углов перед сложением, чтобы избежать wrap-around артефактов
-            double angleDiff = normalizeAngle(targetTurretAngle - smoothedOutAngle);
-            smoothedOutAngle = normalizeAngle(smoothedOutAngle + ANGLE_ALPHA * angleDiff);
+    private void computeMovingShot() {
+        double rx = robotPose.getX();
+        double ry = robotPose.getY();
+        double h  = robotPose.getHeading();
+
+        double dist = Math.hypot(TARGET_X - rx, TARGET_Y - ry);
+
+        double flightTime = interpolate(CALIB_DIST, CALIB_FLIGHTTIME, dist);
+
+        double predRX = rx, predRY = ry;
+        dbgDist       = dist;
+
+        for (int i = 0; i < 3; i++) {
+            predRX = rx + smoothVelX * flightTime * LINEAR_LEAD_GAIN;
+            predRY = ry + smoothVelY * flightTime * LINEAR_LEAD_GAIN;
+
+            double newDist = Math.hypot(TARGET_X - predRX, TARGET_Y - predRY);
+            dbgDist = newDist;
+            flightTime = interpolate(CALIB_DIST, CALIB_FLIGHTTIME, newDist);
         }
 
-        currentServoAngle = smoothedOutAngle;
-        double servoPos = angleToServoPosition(smoothedOutAngle + angleOffset);
+        double dx            = TARGET_X - predRX;
+        double dy            = TARGET_Y - predRY;
+        double absoluteAngle = Math.atan2(dy, dx);
+        double relativeAngle = Math.toDegrees(absoluteAngle - h);
+        dbgFlightTime = flightTime;
+
+
+        dbgPredX      = predRX;
+        dbgPredY      = predRY;
+
+        targetAngle = normalizeAngle(relativeAngle);
+    }
+
+    private double interpolate(double[] xs, double[] ys, double x) {
+        if (x <= xs[0])                return ys[0];
+        if (x >= xs[xs.length - 1])   return ys[ys.length - 1];
+        for (int i = 0; i < xs.length - 1; i++) {
+            if (x >= xs[i] && x <= xs[i + 1]) {
+                double t = (x - xs[i]) / (xs[i + 1] - xs[i]);
+                return ys[i] + t * (ys[i + 1] - ys[i]);
+            }
+        }
+        return ys[0];
+    }
+
+    private void computeFieldTarget() {
+        double dx        = TARGET_X - robotPose.getX();
+        double dy        = TARGET_Y - robotPose.getY();
+        double absAngle  = Math.atan2(dy, dx);
+        double relAngle  = Math.toDegrees(absAngle - robotPose.getHeading());
+
+        dbgDist     = Math.hypot(dx, dy);
+        targetAngle = normalizeAngle(relAngle);
+    }
+
+    private void computeFieldAngle() {
+        double robotDeg = Math.toDegrees(robotPose.getHeading());
+        targetAngle = normalizeAngle(fieldAngleTgt - robotDeg);
+    }
+
+    private void applyServo() {
+        if (firstUpdate) {
+            outputAngle = targetAngle;
+            firstUpdate = false;
+        } else {
+            double diff = normalizeAngle(targetAngle - outputAngle);
+            outputAngle = normalizeAngle(outputAngle + diff);
+        }
+
+        double servoPos = angleToServoPos(outputAngle);
         turretServoRight.setPosition(servoPos);
         turretServoLeft.setPosition(servoPos);
     }
 
-    // ==================== AIMING MODES ====================
-
-    /**
-     * MOVING_SHOT: итеративный решатель компенсации движения.
-     *
-     * Алгоритм:
-     *   1. Начальная оценка времени полёта по текущей дистанции
-     *   2. Предсказываем позицию робота через flightTime (с ускорением)
-     *   3. Пересчитываем дистанцию от предсказанной позиции до цели
-     *   4. Пересчитываем flightTime -> повторяем N раз -> сходимся
-     *   5. Считаем угол от финальной предсказанной позиции до цели
-     */
-    private void updateMovingShotMode() {
-        double rx      = robotPose.getX();
-        double ry      = robotPose.getY();
-        double heading = robotPose.getHeading();
-
-        // Коэффициент демпфирования: если резко тормозим — уменьшаем lead
-        double damp = isDecelerating ? DECEL_DAMP : 1.0;
-
-        // Начальная оценка flightTime по прямой дистанции
-        double flightTime = clamp(Math.hypot(TARGET_X - rx, TARGET_Y - ry) / BALL_SPEED,
-                MIN_FLIGHT_TIME, MAX_FLIGHT_TIME);
-
-        double predRX = rx, predRY = ry, predH = heading;
-
-        // Итеративное уточнение
-        for (int i = 0; i < ITERATION_COUNT; i++) {
-            double t  = flightTime;
-            double t2 = t * t;
-
-            // Кинематика: x(t) = x0 + v*t + 0.5*a*t² (с демпфером на инерцию)
-            predRX = rx + smoothVelX * t * damp
-                    + 0.5 * smoothAccelX * t2 * damp * ACCEL_LEAD_GAIN;
-            predRY = ry + smoothVelY * t * damp
-                    + 0.5 * smoothAccelY * t2 * damp * ACCEL_LEAD_GAIN;
-            predH  = heading + smoothAngVel * t * damp;
-
-            // Дистанция от предсказанной позиции до цели
-            double dist = Math.hypot(TARGET_X - predRX, TARGET_Y - predRY);
-            flightTime  = clamp(dist / BALL_SPEED, MIN_FLIGHT_TIME, MAX_FLIGHT_TIME);
-        }
-
-        // Финальный вектор прицеливания
-        double dx           = TARGET_X - predRX;
-        double dy           = TARGET_Y - predRY;
-        double absAngle     = Math.atan2(dy, dx);
-        double relAngle     = Math.toDegrees(absAngle) - Math.toDegrees(predH);
-
-        // Телеметрия
-        lastFlightTime    = flightTime;
-        lastDistToTarget  = Math.hypot(TARGET_X - rx, TARGET_Y - ry);
-        lastFutureDist    = Math.hypot(dx, dy);
-        lastPredRobotX    = predRX;
-        lastPredRobotY    = predRY;
-
-        setTargetAngle(normalizeAngle(relAngle));
-    }
-
-    /**
-     * FIELD_TARGET: простая наводка на цель с lookahead по скорости.
-     * Используется когда робот стоит или медленно едет.
-     */
-    private void updateFieldTargetMode() {
-        double predRX = robotPose.getX() + smoothVelX * STATIC_PREDICTION_TIME;
-        double predRY = robotPose.getY() + smoothVelY * STATIC_PREDICTION_TIME;
-        double predH  = robotPose.getHeading() + smoothAngVel * STATIC_PREDICTION_TIME;
-
-        double dx       = TARGET_X - predRX;
-        double dy       = TARGET_Y - predRY;
-        double absAngle = Math.atan2(dy, dx);
-        double relAngle = Math.toDegrees(absAngle) - Math.toDegrees(predH);
-
-        setTargetAngle(normalizeAngle(relAngle));
-    }
-
-    /**
-     * FIELD_ANGLE: поддерживать фиксированный угол относительно поля
-     * с учётом угловой скорости.
-     */
-    private void updateFieldAngleMode() {
-        double robotHeadingDeg   = Math.toDegrees(robotPose.getHeading());
-        double predictedHeadDeg  = robotHeadingDeg + Math.toDegrees(smoothAngVel * STATIC_PREDICTION_TIME);
-        double relAngle          = fieldAngleTarget - predictedHeadDeg;
-        setTargetAngle(normalizeAngle(relAngle));
-    }
-
-    // ==================== MATH UTILS ====================
-
-    private double angleToServoPosition(double angle) {
-        double clamped = clamp(angle, MIN_TURRET_ANGLE, MAX_TURRET_ANGLE);
-        double t       = (clamped - MIN_TURRET_ANGLE) / (MAX_TURRET_ANGLE - MIN_TURRET_ANGLE);
+    private double angleToServoPos(double angleDeg) {
+        double clamped = clamp(angleDeg, -180, 180);
+        double t = (clamped + 180.0) / 360.0;
         return MIN_SERVO_POS + t * (MAX_SERVO_POS - MIN_SERVO_POS);
     }
 
-    private double normalizeAngle(double angle) {
-        angle %= 360.0;
-        if (angle >  180.0) angle -= 360.0;
-        if (angle < -180.0) angle += 360.0;
-        return angle;
+    private double normalizeAngle(double deg) {
+        deg %= 360.0;
+        if (deg >  180.0) deg -= 360.0;
+        if (deg < -180.0) deg += 360.0;
+        return deg;
     }
 
-    private double clamp(double val, double min, double max) {
-        return Math.max(min, Math.min(max, val));
+    private double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
     }
-
-    // ==================== PUBLIC API ====================
 
     public void setTurretMode(TurretMode mode) {
         if (mode != currentMode) {
             currentMode = mode;
-            firstUpdate = true; // сбрасываем сглаживание при смене режима
+            firstUpdate = true;
         }
     }
 
-    public void setTargetAngle(double angle) {
-        targetTurretAngle = clamp(angle, MIN_TURRET_ANGLE, MAX_TURRET_ANGLE);
-    }
-
-    public void setFieldAngleTarget(double fieldAngle) {
-        fieldAngleTarget = fieldAngle;
-    }
+    public void setTargetPoint(double x, double y)  { TARGET_X = x; TARGET_Y = y; }
+    public void setFieldAngleTarget(double deg)      { fieldAngleTgt = deg; }
 
     public void setFieldAngleTargetAngular(double fieldAngle, double angular) {
-        fieldAngleTarget = fieldAngle - Math.toDegrees(angular);
+        fieldAngleTgt = fieldAngle - Math.toDegrees(angular);
     }
 
-    public void setTargetPoint(double x, double y) {
-        TARGET_X = x;
-        TARGET_Y = y;
-    }
-
-    public void setAngleOffset(double offsetDegrees) {
-        angleOffset = offsetDegrees;
-    }
-
-    public double getCurrentAngle()  { return currentServoAngle; }
-    public double getFutureDistance(){ return lastFutureDist; }
-    public double getFlightTime()    { return lastFlightTime; }
-    public TurretMode getCurrentMode(){ return currentMode; }
-    public Pose getTargetPose()      { return new Pose(TARGET_X, TARGET_Y, 0); }
+    public TurretMode getCurrentMode()  { return currentMode; }
+    public double getCurrentAngle()     { return outputAngle; }
+    public double getFutureDistance()   { return dbgDist; }
+    public double getFlightTime()       { return dbgFlightTime; }
+    public Pose   getTargetPose()       { return new Pose(TARGET_X, TARGET_Y, 0); }
 
     public boolean isOnTarget() {
-        return Math.abs(normalizeAngle(currentServoAngle - targetTurretAngle)) < tolerance;
+        return Math.abs(normalizeAngle(outputAngle - targetAngle)) < tolerance;
     }
 
-    /**
-     * Уверенность в прицеле (0..1).
-     * Падает при высокой скорости, резком торможении или большом ускорении.
-     */
-    public double getPredictionConfidence() {
-        double speed     = Math.hypot(smoothVelX, smoothVelY);
-        double accelNorm = lastAbsAccel / DECEL_THRESHOLD;  // 0..1+
-        double speedPenalty = Math.min(1.0, speed * 0.04);
-        double accelPenalty = Math.min(1.0, accelNorm * 0.5);
-        return Math.max(0.0, 1.0 - speedPenalty - accelPenalty);
-    }
-
-    // ==================== TELEMETRY ====================
 
     public void showTelemetry(Telemetry telemetry) {
-        telemetry.addData("[Turret] mode",            currentMode);
-        telemetry.addData("[Turret] curr/tgt deg",    String.format("%.1f / %.1f", currentServoAngle, targetTurretAngle));
-        telemetry.addData("[Turret] error",           String.format("%.2f", normalizeAngle(targetTurretAngle - currentServoAngle)));
-        telemetry.addData("[Turret] on target",       isOnTarget());
-        telemetry.addData("[Turret] servo pos",       String.format("%.4f", turretServoRight.getPosition()));
-        telemetry.addLine("--- Velocity ---");
-        telemetry.addData("[Turret] raw vel X/Y",     String.format("%.2f / %.2f", rawVelX, rawVelY));
-        telemetry.addData("[Turret] smooth vel X/Y",  String.format("%.2f / %.2f", smoothVelX, smoothVelY));
-        telemetry.addData("[Turret] accel X/Y",       String.format("%.2f / %.2f", smoothAccelX, smoothAccelY));
-        telemetry.addData("[Turret] |accel| in/s²",   String.format("%.2f", lastAbsAccel));
-        telemetry.addData("[Turret] decelerating",    isDecelerating);
-        telemetry.addData("[Turret] angVel deg/s",    String.format("%.2f", Math.toDegrees(smoothAngVel)));
+        telemetry.addLine("════ TURRET ═══");
+        telemetry.addData("mode",            currentMode);
+        telemetry.addData("output angle",    String.format("%.1f°", outputAngle));
+        telemetry.addData("target angle",    String.format("%.1f°", targetAngle));
+        telemetry.addData("error",           String.format("%.2f°", normalizeAngle(targetAngle - outputAngle)));
+        telemetry.addData("on target",       isOnTarget() ? "YES ✓" : "NO");
+        telemetry.addData("ball speed",      String.format("%.1f in/s", ballSpeedInchPerSec));
+        telemetry.addLine("── Velocity (from Pinpoint) ──");
+        telemetry.addData("vel X/Y (in/s)",  String.format("%.2f / %.2f", rawVelX, rawVelY));
+        telemetry.addData("smooth vel X/Y",  String.format("%.2f / %.2f", smoothVelX, smoothVelY));
+        telemetry.addData("angVel (deg/s)",  String.format("%.2f", Math.toDegrees(angVelForTelemetry)));
+        telemetry.addData("heading (deg)",   String.format("%.2f", Math.toDegrees(robotPose.getHeading())));
         if (currentMode == TurretMode.MOVING_SHOT) {
-            telemetry.addLine("--- Moving Shot ---");
-            telemetry.addData("[Turret] flight time ms",  String.format("%.1f", lastFlightTime * 1000));
-            telemetry.addData("[Turret] dist to target",  String.format("%.2f in", lastDistToTarget));
-            telemetry.addData("[Turret] future dist",     String.format("%.2f in", lastFutureDist));
-            telemetry.addData("[Turret] pred robot X/Y",  String.format("%.2f / %.2f", lastPredRobotX, lastPredRobotY));
+            telemetry.addLine("── Moving Shot ──");
+            telemetry.addData("dist to target", String.format("%.1f in", dbgDist));
+            telemetry.addData("flight time",    String.format("%.1f ms", dbgFlightTime * 1000));
+            telemetry.addData("predicted pos",  String.format("(%.1f, %.1f)", dbgPredX, dbgPredY));
+            telemetry.addData("lead X/Y",       String.format("%.2f / %.2f in",
+                    dbgPredX - robotPose.getX(), dbgPredY - robotPose.getY()));
         }
-        telemetry.addData("[Turret] confidence",      String.format("%.0f%%", getPredictionConfidence() * 100));
-        telemetry.addData("[Turret] target X/Y",      String.format("%.1f / %.1f", TARGET_X, TARGET_Y));
+        telemetry.addData("servo pos",       String.format("%.4f", turretServoRight.getPosition()));
     }
 }

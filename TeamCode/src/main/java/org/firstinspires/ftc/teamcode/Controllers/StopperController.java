@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class StopperController {
     private Servo stopper = null;
 
-    public static double stopperOff = 0.55;
-    public static double stopperOn = 0.33;
+    public static double stopperOff = 0.9;
+    public static double stopperOn = 0.68;
 
     public void initialize(HardwareMap hardwareMap,String stopperHardwareMapName,boolean initPose){
         stopper = hardwareMap.get(Servo.class,stopperHardwareMapName);

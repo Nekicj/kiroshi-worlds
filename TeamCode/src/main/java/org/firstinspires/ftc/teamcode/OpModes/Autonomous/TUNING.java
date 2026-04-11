@@ -3,55 +3,83 @@ package org.firstinspires.ftc.teamcode.OpModes.Autonomous;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.BezierCurve;
 import com.pedropathing.geometry.BezierLine;
-import com.pedropathing.geometry.Pose;
 import com.pedropathing.paths.PathChain;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
+import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitBackup;
+import org.firstinspires.ftc.teamcode.OpModes.TeleOp.testOp;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.AutoAction;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.Lambda;
-import org.firstinspires.ftc.teamcode.Utils.AutoComponents.MoveAction;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.MoveUntilTValue;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.MoveUntilTime;
+import org.firstinspires.ftc.teamcode.Utils.AutoComponents.MoveWithTriggersAndFinish;
 import org.firstinspires.ftc.teamcode.Utils.AutoComponents.WaitAction;
+import org.firstinspires.ftc.teamcode.Utils.Components.asmConfig;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 import java.util.LinkedList;
 import java.util.Queue;
 
-@Autonomous(name = "PISYA", group = "comp")
+@Autonomous(name = "FarTurretTest", group = "1")
 public class TUNING extends OpMode {
     private Follower follower;
     private Queue<AutoAction> actions = new LinkedList<>();
     private AutoAction currentAction = null;
+    private Niggantroller niggantroller=null;
+    private AsmitBackup turretController = null;
+    private ElapsedTime matchTimer = null;
+    private boolean isBlue = false;
 
-    private PathChain START_TO_PARKING,MIDDLE,END;
+    private PathChain START_TO_SCORE, SCORE_TO_HUMAN, HUMAN_TO_SCORE,HUMAN_LEFT,HUMAN_RIGHT, SCORE_TO_TAKE_3, TAKE3_TO_SCORE,SCORE_TO_TAKE,TAKE_TO_SCORE;
+
+    private double timeToShoot = 0.4;
+    private double humanTimer = 0.7;
+    private double transferSpeed = 0.7;
+    private double timeBeforeShoot = 0.6;
 
     @Override
-    public void init() {
-//        isBlue = amConfig.isBlue;
+    public void start(){
+        nextAction();
+        matchTimer.reset();
+//        niggantroller.intakePower(-1);
+    }
+    public void initRobot(){
+        turretController = new AsmitBackup();
+        turretController.initialize(hardwareMap,"leftTurret","rightTurret");
+        turretController.setTurretMode(AsmitBackup.TurretMode.FIELD_TARGET);
+
+        isBlue = asmConfig.isBlue;
+
+
+        matchTimer =new ElapsedTime();
+        matchTimer.reset();
+
+        niggantroller = new Niggantroller(hardwareMap,telemetry);
+        niggantroller.shootBall(false);
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(new Pose(0, 0, 0));
-        follower.setPose(new Pose(0, 0, 0));
-        follower.setMaxPower(1);
+        if(!isBlue){
+            follower.setStartingPose(FieldConstants.Red.Long.START);
+            turretController.setTargetPoint(asmConfig.targetGoalRedAutoFar.getX(),asmConfig.targetGoalRedAutoFar.getY());
+        }else{
+            follower.setStartingPose(FieldConstants.Blue.Long.START);
+            turretController.setTargetPoint(asmConfig.targetGoalBlueAutoFar.getX(),asmConfig.targetGoalBlueAutoFar.getY());
+        }
+        turretController.update(follower.getPose());
 
         buildPaths();
-
-        actions.add(moveToTValue(START_TO_PARKING,0.9));
-        actions.add(moveToTValue(MIDDLE,0.9));
-        actions.add(new Lambda(()-> {
-
-        }));
-        actions.add(moveToTValue(END,0.9));
-        actions.add(new MoveUntilTime(follower,START_TO_PARKING,2.0,null));
-        actions.add(wait(0.2));
-
-        nextAction();
+    }
+    @Override
+    public void init() {
+        initRobot();
+        // =====================================QUEUE OF ACTIONS====================================
+//        actions.add(moveToTValue(START_TO_SCORE,0.95));
     }
 
-    private AutoAction moveTo(PathChain path) {
-        return new MoveAction(follower, path);
-    }
+
+
 
     private AutoAction moveToTValue(PathChain path,double Tvalue) {
         return new MoveUntilTValue(follower, path,Tvalue);
@@ -61,9 +89,6 @@ public class TUNING extends OpMode {
         return new WaitAction(seconds);
     }
 
-//    private AutoAction shoot(double seconds) {
-//        return new ShootAction(niggantroller, seconds);
-//    }
 
     private void nextAction() {
         if (!actions.isEmpty()) {
@@ -75,46 +100,167 @@ public class TUNING extends OpMode {
     }
 
     @Override
+    public void init_loop(){
+        follower.update();
+        telemetry.addData("X: ",follower.getPose().getX());
+        telemetry.addData("Y: ",follower.getPose().getY());
+        telemetry.addData("isBlue: ",isBlue);
+        telemetry.update();
+    }
+
+    @Override
     public void loop() {
         follower.update();
+        niggantroller.update(false);
 
-        if (currentAction != null) {
-            currentAction.update();
-            if (currentAction.isFinished()) {
-                currentAction.end();
-                nextAction();
+
+
+
+
+        if(matchTimer.milliseconds() > 30500){
+            follower.breakFollowing();
+            follower.deactivateAllPIDFs();
+            niggantroller.intakePower(0);
+            niggantroller.toShootShooter(false);
+        }else{
+            if (currentAction != null ) {
+                currentAction.update();
+                if (currentAction.isFinished()) {
+                    currentAction.end();
+                    nextAction();
+                }
             }
         }
+
+        turretController.setTurretMode(AsmitBackup.TurretMode.FIELD_TARGET);
+        turretController.update(follower.getPose());
+
+        testOp.robotPose = follower.getPose();
+        testOp.isAutos = true;
+
+        turretController.setVelocities(follower.getVelocity().getXComponent(),follower.getVelocity().getYComponent(), follower.getAngularVelocity());
 
         telemetry.addData("x", follower.getPose().getX());
         telemetry.addData("y", follower.getPose().getY());
         telemetry.addData("heading", follower.getPose().getHeading());
         telemetry.addData("Tvalue",follower.getCurrentTValue());
-        telemetry.addData("PathCompletion",follower.getPathCompletion());
-        if(follower.getCurrentPath().getDistanceRemaining() > follower.getCurrentPath().length() - (follower.getCurrentPath().length() * 0.1)){
-            telemetry.addData("is 0.9:",true);
-        }else{
-            telemetry.addData("is 0.9:",false);
-        }
-        telemetry.addData("Distance Remaining: ",follower.getCurrentPath().getDistanceRemaining());
-        telemetry.addData("Path Distance: ",follower.getCurrentPath().length());
-        telemetry.addData("currentAction", currentAction != null ? currentAction.getClass().getClass() : "none");
+//        telemetry.addData("Current RPM: ",niggantroller.getShooterSpeed());
+        telemetry.addData("matchTimer: ", matchTimer.milliseconds());
         telemetry.update();
     }
 
     private void buildPaths() {
-        START_TO_PARKING = follower.pathBuilder()
-                .addPath(new BezierCurve(new Pose(0,0,0), new Pose(40,0,0),new Pose(40,40,0)))
-                .setTangentHeadingInterpolation()
-                .build();
+        if(!isBlue){
+            HUMAN_LEFT = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.Human.HUMAN_FINAL,FieldConstants.Red.Long.Human.HUMAN_LEFT))
+                    .setLinearHeadingInterpolation(FieldConstants.Red.Long.Human.HUMAN_FINAL.getHeading(),FieldConstants.Red.Long.Human.HUMAN_LEFT.getHeading())
+                    .build();
 
-        MIDDLE = follower.pathBuilder()
-                .addPath(new BezierLine(new Pose(40,40,0), new Pose(70,20,0)))
-                .setTangentHeadingInterpolation().build();
+            HUMAN_RIGHT = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.Human.HUMAN_FINAL,FieldConstants.Red.Long.Human.HUMAN_RIGHT))
+                    .setLinearHeadingInterpolation(FieldConstants.Red.Long.Human.HUMAN_FINAL.getHeading(),FieldConstants.Red.Long.Human.HUMAN_RIGHT.getHeading())
+                    .build();
 
-        END = follower.pathBuilder()
-                .addPath(new BezierLine(new Pose(70,20,0), new Pose(0,0,0)))
-                .setLinearHeadingInterpolation(0,0,1)
-                .build();
+            START_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.START,FieldConstants.Red.Long.SCORE_POSE))
+                    .setLinearHeadingInterpolation(FieldConstants.Red.Long.START.getHeading(),FieldConstants.Red.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_HUMAN = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.SCORE_POSE,FieldConstants.Red.Long.Human.HUMAN_FINAL))
+                    .setLinearHeadingInterpolation(FieldConstants.Red.Long.SCORE_POSE.getHeading(),FieldConstants.Red.Long.Human.HUMAN_FINAL.getHeading())
+                    .build();
+
+            HUMAN_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.Human.HUMAN_FINAL,FieldConstants.Red.Long.SCORE_POSE))
+                    .setLinearHeadingInterpolation(FieldConstants.Red.Long.Human.HUMAN_FINAL.getHeading(), FieldConstants.Red.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_TAKE_3 = follower.pathBuilder()
+                    .addPath(new BezierCurve(FieldConstants.Red.Long.SCORE_POSE,FieldConstants.Red.Long.Take3.FINAL_CURVE,FieldConstants.Red.Long.Take3.FINAL))
+                    .setConstantHeadingInterpolation(FieldConstants.Red.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            TAKE3_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.Take3.FINAL,FieldConstants.Red.Long.SCORE_POSE))
+                    .setConstantHeadingInterpolation(FieldConstants.Red.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_TAKE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.SCORE_POSE,FieldConstants.Red.Long.Take.FINAL))
+                    .setConstantHeadingInterpolation(FieldConstants.Red.Long.Take.FINAL.getHeading())
+                    .build();
+            TAKE_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Red.Long.Take.FINAL,FieldConstants.Red.Long.SCORE_POSE))
+                    .setConstantHeadingInterpolation(FieldConstants.Red.Long.SCORE_POSE.getHeading())
+                    .build();
+        }else{
+            HUMAN_LEFT = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.Human.HUMAN_FINAL,FieldConstants.Blue.Long.Human.HUMAN_LEFT))
+                    .setLinearHeadingInterpolation(FieldConstants.Blue.Long.Human.HUMAN_FINAL.getHeading(),FieldConstants.Blue.Long.Human.HUMAN_LEFT.getHeading())
+                    .build();
+
+            HUMAN_RIGHT = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.Human.HUMAN_FINAL,FieldConstants.Blue.Long.Human.HUMAN_RIGHT))
+                    .setLinearHeadingInterpolation(FieldConstants.Blue.Long.Human.HUMAN_FINAL.getHeading(),FieldConstants.Blue.Long.Human.HUMAN_RIGHT.getHeading())
+                    .build();
+
+            START_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.START,FieldConstants.Blue.Long.SCORE_POSE))
+                    .setLinearHeadingInterpolation(FieldConstants.Blue.Long.START.getHeading(),FieldConstants.Blue.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_HUMAN = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.SCORE_POSE,FieldConstants.Blue.Long.Human.HUMAN_FINAL))
+                    .setLinearHeadingInterpolation(FieldConstants.Blue.Long.SCORE_POSE.getHeading(),FieldConstants.Blue.Long.Human.HUMAN_FINAL.getHeading())
+                    .build();
+
+            HUMAN_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.Human.HUMAN_FINAL,FieldConstants.Blue.Long.SCORE_POSE))
+                    .setLinearHeadingInterpolation(FieldConstants.Blue.Long.Human.HUMAN_FINAL.getHeading(), FieldConstants.Blue.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_TAKE_3 = follower.pathBuilder()
+                    .addPath(new BezierCurve(FieldConstants.Blue.Long.SCORE_POSE,FieldConstants.Blue.Long.Take3.FINAL_CURVE,FieldConstants.Blue.Long.Take3.FINAL))
+                    .setConstantHeadingInterpolation(FieldConstants.Blue.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            TAKE3_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.Take3.FINAL,FieldConstants.Blue.Long.SCORE_POSE))
+                    .setConstantHeadingInterpolation(FieldConstants.Blue.Long.SCORE_POSE.getHeading())
+                    .build();
+
+            SCORE_TO_TAKE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.SCORE_POSE,FieldConstants.Blue.Long.Take.FINAL))
+                    .setConstantHeadingInterpolation(FieldConstants.Blue.Long.Take.FINAL.getHeading())
+                    .build();
+            TAKE_TO_SCORE = follower.pathBuilder()
+                    .addPath(new BezierLine(FieldConstants.Blue.Long.Take.FINAL,FieldConstants.Blue.Long.SCORE_POSE))
+                    .setConstantHeadingInterpolation(FieldConstants.Blue.Long.SCORE_POSE.getHeading())
+                    .build();
+        }
+
+
+
     }
 }
+
+/*
+              ___
+            /  |  \
+           |   |   |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+           |       |
+          /        \
+         /          \
+        /     /\     \
+        \____/  \____/
+
+ */

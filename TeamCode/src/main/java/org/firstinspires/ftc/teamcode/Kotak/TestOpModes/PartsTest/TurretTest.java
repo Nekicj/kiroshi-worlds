@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.Kotak.TestOpModes.PartsTest;
 
 import com.acmerobotics.dashboard.config.Config;
-import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -16,7 +15,9 @@ public class TurretTest extends LinearOpMode {
 
     private asmServoEx turretServoLeft = null;
     private asmServoEx turretServoRight = null;
-    public static double turretPos = 0.895;
+    public static double rightPos = 0.5;
+    public static double leftPos = 0.5;
+    public static double offsetLeft = 0;
 
     @Override
     public void runOpMode() {
@@ -32,32 +33,36 @@ public class TurretTest extends LinearOpMode {
 
         waitForStart();
         while(opModeIsActive()){
-            turretServoLeft.setPosition(turretPos);
-            turretServoRight.setPosition(turretPos);
+            turretServoLeft.setPosition(leftPos + offsetLeft);
+            turretServoRight.setPosition(rightPos);
             if(gamepad1.rightBumperWasPressed()){
-                turretPos += 0.005;
+                rightPos += 0.005;
+                leftPos += 0.005;
             }
             if(gamepad1.leftBumperWasPressed()){
-                turretPos -= 0.005;
+                rightPos -= 0.005;
+                leftPos -= 0.005;
             }
 
             if(gamepad1.right_trigger > 0.15){
-                turretPos+=0.001;
+                rightPos +=0.001;
+                leftPos += 0.001;
             }
 
             if(gamepad1.left_trigger > 0.15){
-                turretPos -= 0.001;
+                rightPos -= 0.001;
+                leftPos -= 0.001;
             }
 
-            if(turretPos > 1){
-                turretPos = 1;
+            if(rightPos > 1){
+                rightPos = 1;
             }
-            if(turretPos < 0){
-                turretPos = 0;
+            if(rightPos < 0){
+                rightPos = 0;
             }
 
 
-            telemetry.addData("turret: ",turretPos);
+            telemetry.addData("turret: ", rightPos);
             telemetry.update();
 
 

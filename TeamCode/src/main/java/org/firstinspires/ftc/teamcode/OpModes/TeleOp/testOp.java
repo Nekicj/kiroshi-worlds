@@ -21,7 +21,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Controllers.Niggantroller;
 import org.firstinspires.ftc.teamcode.Controllers.RobotController;
-import org.firstinspires.ftc.teamcode.Controllers.ShooterControllerPIDVSA;
+import org.firstinspires.ftc.teamcode.Controllers.ShooterController;
 import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuri;
 import org.firstinspires.ftc.teamcode.Controllers.TurretControllers.AsmitSuriPisya;
 import org.firstinspires.ftc.teamcode.Utils.Components.asmConfig;
@@ -33,7 +33,7 @@ import java.util.List;
 
 // Давид ебаный гондон, Сосал?// оес
 @Config
-@TeleOp(name = "RamazanGandon", group = "1")
+@TeleOp(name = "Окрошка", group = "1")
 public class testOp extends OpMode {
     private Niggantroller niggantroller;
     private RobotController condomtroller;
@@ -51,9 +51,7 @@ public class testOp extends OpMode {
     private boolean isBlue = false;
     private boolean isTurret = false;
     private boolean isShooting = false;
-
-    private static final double MAX_ACCEL = 8.0;
-    private static final double MAX_DECEL = 3.0;
+    private double transferSpeed = 0.67;
 
     private double filteredForward = 0;
     private double filteredStrafe = 0;
@@ -83,6 +81,10 @@ public class testOp extends OpMode {
 
     private int counter = 0;
     private List<LynxModule> hubs;
+
+    private double scaleInputHigh(double x) {
+        return x * (0.58 * x * x + 0.42);
+    }
 
 
     @Override
@@ -161,7 +163,7 @@ public class testOp extends OpMode {
         loopCounter++;
         chlenoVod.update();
 
-        forward = -gamepad1.left_stick_y;
+        forward =  -gamepad1.left_stick_y;
         strafe = -gamepad1.left_stick_x;
         rotate = -gamepad1.right_stick_x;
 
@@ -172,7 +174,8 @@ public class testOp extends OpMode {
         strafe = (Math.abs(strafe) < 0.05) ? 0 : strafe;
         rotate = (Math.abs(rotate) < 0.1) ? 0 : rotate;
 
-        rampInputs();
+        condomtroller.update(strafe, -forward, rotate, 1  , false, isRobotCentric);
+
         try {
             buttons();
         } catch (InterruptedException e) {
@@ -184,6 +187,9 @@ public class testOp extends OpMode {
 
         turretController.setVelocities(condomtroller.getVelX(), condomtroller.getVelY(), condomtroller.getAngularVelY());
         if(isTurret){
+            if (niggantroller.checkShooterVelocity(targetVelocityToCheck, offset)) {
+                gamepad1.rumble(0.3, 0.3, 50);
+            }
             turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()),elixir);
 
             if (turretController.getCurrentMode() == AsmitSuriPisya.TurretMode.MOVING_SHOT) {
@@ -191,11 +197,19 @@ public class testOp extends OpMode {
                     niggantroller.toShootShooter(false);
                 }else{
                     double futureDist = turretController.getFutureDistance();
+                    if(futureDist > 100){
+                        turretController.setFarVelComp();
+                        transferSpeed = 0.67;
+                    }else{
+                        turretController.setCloseVelComp();
+                        transferSpeed = 0.75;
+                    }
                     niggantroller.updateShooterForDistance(futureDist);
                 }
 
             }
         }
+
 
 
         niggantroller.update(gamepad2.back);
@@ -240,12 +254,12 @@ public class testOp extends OpMode {
 //                niggantroller.shootBall(true);
             }
 
-            if(isShooting && stopperShootingTimer.milliseconds() < 100){
+            if(isShooting && stopperShootingTimer.milliseconds() < 50){
                 niggantroller.setStopper(false);
-            }else if(isShooting && stopperShootingTimer.milliseconds() > 100){
+            }else if(isShooting && stopperShootingTimer.milliseconds() > 50){
                 stopperShootingTimer.reset();
                 isShooting = false;
-                niggantroller.shootBall(true);
+                niggantroller.shootBall(true,transferSpeed);
             }
 
             if (chlenoVod.isRightStickButtonPressed()) {
@@ -294,23 +308,12 @@ public class testOp extends OpMode {
     }
 
     private void rampInputs() {
-        long now = System.nanoTime();
-        double dt = (now - lastRampTime) * 1e-9;
-        if (dt <= 0 || dt > 0.05) {
-            lastRampTime = now;
-            filteredForward = forward;
-            filteredStrafe = strafe;
-            filteredRotate = rotate;
-            condomtroller.update(filteredStrafe, -filteredForward, filteredRotate, 0.65, false, isRobotCentric);
-            return;
-        }
-        lastRampTime = now;
 
-        filteredForward = forward;
-        filteredStrafe = strafe;
-        filteredRotate = rotate;
+        filteredForward = scaleInputHigh(forward);
+        filteredStrafe = scaleInputHigh(strafe);
+        filteredRotate = scaleInputHigh(rotate);
 
-        condomtroller.update(filteredStrafe, -filteredForward, filteredRotate, 0.65, false, isRobotCentric);
+
     }
 
 
@@ -322,7 +325,7 @@ public class testOp extends OpMode {
             }
             if(turretController.getCurrentMode() != AsmitSuriPisya.TurretMode.MOVING_SHOT){
                 if (isCloseScore) {
-                    niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoClose);
+                    niggantroller.setDirectionPos(ShooterController.servoClose);
                     turretController.setFieldAngleTarget(isBlue ?
                             asmConfig.targetTurretCloseFieldCentricBlue :
                             asmConfig.targetTurretCloseFieldCentric);
@@ -331,7 +334,7 @@ public class testOp extends OpMode {
                     niggantroller.setShooterVelocity(targetVelocityToCheck);
 
                 } else {
-                    niggantroller.setDirectionPos(ShooterControllerPIDVSA.servoLong);
+                    niggantroller.setDirectionPos(ShooterController.servoLong);
                     turretController.setFieldAngleTarget(isBlue ?
                             asmConfig.targetTurretLongFieldCentricBlue :
                             asmConfig.targetTurretLongFieldCentric);
@@ -348,9 +351,7 @@ public class testOp extends OpMode {
             } else {
                 niggantroller.toShootShooter(false);
             }
-            if (niggantroller.checkShooterVelocity(targetVelocityToCheck, offset)) {
-                gamepad1.rumble(0.3, 0.3, 50);
-            }
+
         }
         private void updateTelemetry () {
             telemetry.clear();
