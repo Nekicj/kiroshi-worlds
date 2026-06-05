@@ -6,8 +6,8 @@ import com.pedropathing.geometry.Pose;
 @Config
 public class asmConfig {
 
-    public static double angleMaxpos = 0.67;
-    public static double angleMinpos = 0.185;
+    public static double angleMaxpos = 0.705;
+    public static double angleMinpos = 0.22;
 
     public static double transferSpeed = 0.67;
     public static double transferSpeedLong = 0.67;
@@ -17,9 +17,6 @@ public class asmConfig {
 
     public static Pose targetResetRedAuto = new Pose(45.69,-46.11,0);
     public static Pose targetResetBlueAuto = new Pose(45.69,46.11,0);
-
-
-
 
 
     public static Pose targetGoalRedAutoFar = new Pose(53.3,9.298,0);

@@ -61,10 +61,10 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
 
         if(!isBlue){
             turretController.setFieldAngleTarget(37);
-            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY()+9);
+            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX()+4,asmConfig.targetGoalRedAuto.getY()+9);
         }else{
             turretController.setFieldAngleTarget(-37);
-            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY()-9);
+            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX()+4,asmConfig.targetGoalBlueAuto.getY()-9);
         }
 
 
@@ -163,7 +163,7 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
         ));
 
         MoveWithTriggersAndFinish gateToScore = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,gateToScoreTValue);
-        gateToScore.addTrigger(0.05,()->{niggantroller.intakePower(0);
+        gateToScore.addTrigger(0.25,()->{niggantroller.intakePower(0);
         });
         gateToScore.addTrigger(0.8,()->niggantroller.setStopper(false));
 
@@ -194,7 +194,7 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
         actions.add(moveToTValue(TAKE1_TO_SCORE,0.95));
 
         MoveWithTriggersAndFinish take1ToScore = new MoveWithTriggersAndFinish(follower,TAKE1_TO_SCORE,0.95);
-        take1ToScore.addTrigger(0.05,()->niggantroller.intakePower(0));
+        take1ToScore.addTrigger(0.25,()->niggantroller.intakePower(0));
         take1ToScore.addTrigger(0.8,()->{
             niggantroller.setStopper(false);
         });
@@ -232,7 +232,7 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
         ));
 
         MoveWithTriggersAndFinish gateToScore2 = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,gateToScoreTValue);
-        gateToScore2.addTrigger(0.05,()->{
+        gateToScore2.addTrigger(0.25,()->{
             niggantroller.intakePower(0);});
         gateToScore2.addTrigger(0.8,()->niggantroller.setStopper(false));
         actions.add(gateToScore2);
@@ -268,8 +268,8 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
                 }
         ));
         MoveWithTriggersAndFinish take3ToScore = new MoveWithTriggersAndFinish(follower,TAKE3_TO_SCORE,gateToScoreTValue);
-        take3ToScore.addTrigger(0.2,()->{niggantroller.intakePower(0);});
-        take3ToScore.addTrigger(0.8,()->niggantroller.setStopper(false));
+        take3ToScore.addTrigger(0.25,()->{niggantroller.intakePower(0);});
+        take3ToScore.addTrigger(0.8,()->niggantroller.setStopper(true));
 
         actions.add(take3ToScore);
         actions.add(new Lambda(
@@ -307,7 +307,7 @@ public class MuzhickayaAuto21ThirdGate extends OpMode {
         ));
 //ramazan gay i dura
         MoveWithTriggersAndFinish gateToScore3 = new MoveWithTriggersAndFinish(follower,GATE_TO_SCORE,gateToScoreTValue);
-        gateToScore3.addTrigger(0.,()->{
+        gateToScore3.addTrigger(0.25,()->{
             niggantroller.intakePower(0);
         });
         gateToScore3.addTrigger(0.8,()->niggantroller.setStopper(false));

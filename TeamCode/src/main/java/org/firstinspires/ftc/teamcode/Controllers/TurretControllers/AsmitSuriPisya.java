@@ -23,11 +23,16 @@ public class AsmitSuriPisya {
     public static double VEL_SMOOTH = 1.0;
 
 
-    public static double LINEAR_LEAD_GAIN = 1.0;
+    public static double LINEAR_LEAD_GAIN = 0.3;
 
 
-    public static double[] CALIB_DIST       = {60,    75,    90,    105,   120,   135,   140,   152};
-    public static double[] CALIB_FLIGHTTIME = {0.57,  0.76,  0.72,  0.72,  0.85,  0.93,  0.80,  0.89};
+//    public static double[] CALIB_DIST       = {60,    75,    90,    105,   120,   135,   140,   152};
+//    public static double[] CALIB_FLIGHTTIME = {0.57,  0.76,  0.72,  0.72,  0.85,  0.93,  0.80,  0.89};
+
+    public static double[] CALIB_DIST       = {60,    75,    90,    105,   152};
+    public static double[] CALIB_FLIGHTTIME = {0.64,  0.72,  0.8, 0.89,  0.95};
+
+
 
     // 34.7начало 5.10 конец 5.8
     // 60  начало 1.26 конец 1.83

@@ -39,7 +39,6 @@ public class testOp extends OpMode {
     private RobotController condomtroller;
     private asmGamepadEx chlenoVod;
     private AsmitSuriPisya turretController;
-    private asmServoEx led = null;
 
     private double targetVelocityToCheck = asmConfig.motorVelocityClose;
     private double offset = asmConfig.motorOffsetClose;
@@ -143,8 +142,9 @@ public class testOp extends OpMode {
         telemetryTimer.reset();
         stopperShootingTimer.reset();
 
-        led = new asmServoEx(hardwareMap.get(Servo.class,"led"));
-        led.setPwmRange(500,2500);
+
+
+
 
 
         telemetry.addData("isAutos: ", isAutos);
@@ -182,14 +182,14 @@ public class testOp extends OpMode {
             throw new RuntimeException(e);
         }
         updateTurret();
-        controlShooting();
-        updateLed();
+        controlShooting();//
 
         turretController.setVelocities(condomtroller.getVelX(), condomtroller.getVelY(), condomtroller.getAngularVelY());
         if(isTurret){
-            if (niggantroller.checkShooterVelocity(targetVelocityToCheck, offset)) {
-                gamepad1.rumble(0.3, 0.3, 50);
+            if(elixir){
+                gamepad1.rumble(0.1, 0.1, 50);
             }
+
             turretController.update(new Pose(condomtroller.getPosX(), condomtroller.getPosY(), condomtroller.getHeading()),elixir);
 
             if (turretController.getCurrentMode() == AsmitSuriPisya.TurretMode.MOVING_SHOT) {
@@ -202,7 +202,7 @@ public class testOp extends OpMode {
                         transferSpeed = 0.67;
                     }else{
                         turretController.setCloseVelComp();
-                        transferSpeed = 0.75;
+                        transferSpeed = 0.8;
                     }
                     niggantroller.updateShooterForDistance(futureDist);
                 }
@@ -211,7 +211,13 @@ public class testOp extends OpMode {
         }
 
 
-
+//        if(niggantroller.getIntakePower() == -1){
+//            led.setPosition(0.28);
+//            gamepad1.rumble(0.1,0.1,50);
+//
+//        }else if(niggantroller.getIntakePower() == 0){
+//            led.setPosition(0);
+//        }
         niggantroller.update(gamepad2.back);
 
 
@@ -283,28 +289,6 @@ public class testOp extends OpMode {
 
     public void setRobotPoseReset(){
         condomtroller.setPose(resetPose);
-    }
-
-    private void updateLed(){
-        if(niggantroller.getIntakePower() == 0 && !elixir){
-            led.setPosition(0.538);
-        }
-        else if(niggantroller.getIntakePower() == -1 && !elixir){
-            led.setPosition(0.698);
-        }else if(niggantroller.getIntakePower() == 0 && elixir){
-            led.setPosition(0.303);
-        }else if(niggantroller.getIntakePower() == -1 && elixir){
-
-            if (ledTimer.milliseconds() > 700) {
-                ledTimer.reset();
-                led.setPosition(0.698);
-            }else{
-                led.setPosition(0.303);
-            }
-
-
-
-        }
     }
 
     private void rampInputs() {

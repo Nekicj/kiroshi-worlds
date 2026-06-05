@@ -23,9 +23,9 @@ public class ShooterController {
     private asmServo servor = null;
     private VoltageSensor voltageSensor;
 
-    public static double[] calibDistances = {50   ,70   ,79   ,90    ,100    ,110    , 125 ,135  ,140  ,150};
-    public static double[] calibRPMs =      {1000 ,1150 ,1165 ,1220  ,1265   ,1350   ,1470 ,1480 ,1490 ,1520};
-    public static double[] calibServoPos =  {0.2  ,0.6  ,0.6  , 0.7  ,0.7    ,0.7    ,0.7  ,0.7    ,0.7    ,0.7};
+    public static double[] calibDistances = {50   ,70   ,80   ,90    ,106    ,110    , 125 ,135  ,140  ,147};
+    public static double[] calibRPMs =      {1050 ,1160 ,1200 ,1235  ,1300  ,1350   ,1480 ,1490 ,1530 ,1570};
+    public static double[] calibServoPos =  {0.3  ,0.4  ,0.45  , 0.5  ,0.55    ,0.7    ,0.7  ,0.7    ,0.7    ,0.75};
 
     public static boolean useDistanceCompensation = true;
 

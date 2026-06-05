@@ -14,7 +14,6 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 
 @Config
-@Disabled
 @TeleOp(name = "Base Op",group = "Competition")
 public class baseOp extends LinearOpMode {
     private RobotController robotController;
@@ -33,9 +32,9 @@ public class baseOp extends LinearOpMode {
 
         while (opModeIsActive()){
 
-            double forward = -gamepad1.left_stick_y * Math.abs(-gamepad1.left_stick_y);
-            double strafe = -gamepad1.left_stick_x * Math.abs(-gamepad1.left_stick_x);
-            double rotate = -gamepad1.right_stick_x * Math.abs(-gamepad1.right_stick_x);
+            double forward = gamepad1.left_stick_y * Math.abs(-gamepad1.left_stick_y);
+            double strafe = gamepad1.left_stick_x * Math.abs(-gamepad1.left_stick_x);
+            double rotate = gamepad1.right_stick_x * Math.abs(-gamepad1.right_stick_x); //rfd
 
             if(forward <= 0.05 && forward >= -0.05){
                 forward = 0;
@@ -52,7 +51,7 @@ public class baseOp extends LinearOpMode {
                     forward ,
                     strafe ,
                     rotate *0.7,
-                    true // Robot Centric
+                    false // Robot Centric
             );
 
             telemetry.addData("robot X: ",follower.getPose().getX());

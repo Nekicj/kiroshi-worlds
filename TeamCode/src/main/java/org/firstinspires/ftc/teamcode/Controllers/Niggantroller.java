@@ -37,6 +37,7 @@ public class Niggantroller {
     public void update(boolean isBack){
         outtakeScheduler.update();
         shooterController.update();
+        intakeController.update();
         if(this.intakeState == -1){
             intakeController.setServosPos(IntakeController.IntakeState.INTAKE);
         }

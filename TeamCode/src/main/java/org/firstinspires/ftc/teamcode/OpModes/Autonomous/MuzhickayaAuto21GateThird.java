@@ -62,10 +62,10 @@ public class MuzhickayaAuto21GateThird extends OpMode {
 
         if(!isBlue){
             turretController.setFieldAngleTarget(37);
-            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX(),asmConfig.targetGoalRedAuto.getY()+9);
+            turretController.setTargetPoint(asmConfig.targetGoalRedAuto.getX()+6,asmConfig.targetGoalRedAuto.getY()+9);
         }else{
             turretController.setFieldAngleTarget(-37);
-            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX(),asmConfig.targetGoalBlueAuto.getY()-9);
+            turretController.setTargetPoint(asmConfig.targetGoalBlueAuto.getX()+6,asmConfig.targetGoalBlueAuto.getY()-9);
         }
 
 
@@ -308,7 +308,7 @@ public class MuzhickayaAuto21GateThird extends OpMode {
                 }
         ));
         MoveWithTriggersAndFinish take3ToScore = new MoveWithTriggersAndFinish(follower,TAKE3_TO_SCORE,gateToScoreTValue);
-        take3ToScore.addTrigger(0.05,()->{niggantroller.intakePower(0);});
+        take3ToScore.addTrigger(0.2,()->{niggantroller.intakePower(0);});
         take3ToScore.addTrigger(0.8,()->niggantroller.setStopper(false));
 
         actions.add(take3ToScore);

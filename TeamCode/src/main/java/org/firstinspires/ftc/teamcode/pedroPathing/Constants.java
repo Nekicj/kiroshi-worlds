@@ -33,10 +33,10 @@ public class Constants {
 
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(12.65)
-            .forwardZeroPowerAcceleration(-35.336271425888235)
-            .lateralZeroPowerAcceleration(-72.19544871804803)
+            .forwardZeroPowerAcceleration(-36.37119326165509)
+            .lateralZeroPowerAcceleration(-64.53276820589082)
 
-            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.19,0.12273752264165066,0.0020948476866379903
+            .predictiveBrakingCoefficients(new PredictiveBrakingCoefficients(0.05,0.14273752264165066,0.0020948476866379903
 
             ))
 
@@ -75,12 +75,12 @@ public class Constants {
 //
 //            .useSecondaryHeadingPIDF(true)
 //
-//            .headingPIDFCoefficients(new PIDFCoefficients(
-//                    0.4,
-//                    0,
-//                    0.001,
-//                    0.08
-//            ))
+            .headingPIDFCoefficients(new PIDFCoefficients(
+                    0.7,
+                    0,
+                    0.0006,
+                    0.01
+            ))
 //            .secondaryHeadingPIDFCoefficients(new PIDFCoefficients(
 //                    1.4, //2.5
 //                    0,
@@ -100,16 +100,15 @@ public class Constants {
 //            .forwardPodY(-3.21)
 //            .strafePodX(-2.98)
 
-            .forwardPodY(-3.14965)
-            .strafePodX(-2.911920)
-
+            .forwardPodY(137.74928)
+            .strafePodX(-12.827)
             .hardwareMapName("pinpoint")
 //            .yawScalar(1.000477) 0.99747351
 //            .yawScalar(0.99747351)
 
             .encoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD)
 
-            .distanceUnit(DistanceUnit.INCH)
+            .distanceUnit(DistanceUnit.MM)
 
 
             .forwardEncoderDirection(GoBildaPinpointDriver.EncoderDirection.REVERSED)

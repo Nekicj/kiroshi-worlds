@@ -20,6 +20,10 @@ public class IntakeController {
 
     private CachingServo leftServo = null;
     private CachingServo rightServo = null;
+    private Servo led ;
+    private Servo led1 ;
+
+    public static double ledColor = 0.28;
 
     public static enum IntakeState{
         INTAKE(0.506),
@@ -49,14 +53,24 @@ public class IntakeController {
 
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        led = hardwareMap.get(Servo.class,"led");
+        led1 = hardwareMap.get(Servo.class,"led1");
     }
 
     public void setIntakePower(double intakePower){
         intakeMotor.setPower(intakePower);
         intakeMotor2.setPower(intakePower);
     }
-
-
+    public void update(){
+        if(getIntakePower() == -1){
+            led.setPosition(ledColor);
+            led1.setPosition(ledColor);
+        }else if(getIntakePower() == 0){
+            led.setPosition(0);
+            led1.setPosition(0);
+        }
+    }
 
     public void setServosPos(IntakeState intakeState){
         switch (intakeState){
